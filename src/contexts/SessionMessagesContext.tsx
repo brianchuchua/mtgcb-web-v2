@@ -95,7 +95,18 @@ export const SessionMessagesProvider = ({ children }: { children: React.ReactNod
   );
 
   // Define static messages here
-  const messages: SessionMessage[] = [];
+  const messages: SessionMessage[] = [
+    {
+      id: 'render-db-maintenance-2026-12',
+      severity: 'info',
+      title: 'Scheduled Maintenance',
+      message: 'The site will be down for a few minutes tonight for database maintenance.',
+      displayType: 'banner',
+      dismissable: true,
+      scheduledAt: '2026-12-09T07:00:00Z', // December 8 11:00 PM Pacific
+      scheduleDisplay: 'localTime',
+    },
+  ];
 
   return (
     <SessionMessagesContext.Provider
