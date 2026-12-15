@@ -15,6 +15,12 @@ interface ChangelogData {
 const changelogData: ChangelogData = {
   releases: [
     {
+      date: '2026-12-15',
+      version: '1.43.2',
+      changes: ['Updated card legalities (again!)'],
+      type: 'data',
+    },
+    {
       date: '2026-11-30',
       version: '1.43.1',
       changes: ['Updated card legalities'],
