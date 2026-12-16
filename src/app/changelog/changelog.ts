@@ -16,6 +16,22 @@ const changelogData: ChangelogData = {
   releases: [
     {
       date: '2026-12-15',
+      version: '1.43.3',
+      changes: [
+        'Updated Secret Lair Drop Series',
+        'Updated MagicFest Promos',
+        'Updated Media Inserts',
+        'Updated Mystery Booster Commander Edition',
+        'Updated Secret Lair Showdown',
+        'Updated The List: Double Masters',
+        'Updated The List: Foundations Jumpstart',
+        'Updated The Zeta Set',
+        'Updated WPN Promos',
+      ],
+      type: 'data',
+    },
+    {
+      date: '2026-12-15',
       version: '1.43.2',
       changes: ['Updated card legalities (again!)'],
       type: 'data',
