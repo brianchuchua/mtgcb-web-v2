@@ -138,6 +138,7 @@ export function useSetData({ searchParams, pagination, skip, includeSubsets, ski
     isLoading,
     error,
     apiArgs,
+    priceType: setPriceType,
     refetch,
     costToComplete: costToCompleteData?.data,
     username: setsSearchResult?.data?.username,

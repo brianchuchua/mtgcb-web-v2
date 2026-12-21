@@ -10,8 +10,8 @@ import { BrowseSearchParams } from '@/types/browse';
 
 // Fields that only work when userId is present (collection context)
 const COLLECTION_ONLY_FIELDS = {
-  cards: ['selectedGoalId', 'selectedLocationId', 'quantityAll', 'quantityFoil', 'quantityReg'] as const,
-  sets: ['selectedGoalId', 'selectedLocationId', 'completionStatus'] as const,
+  cards: ['selectedGoalId', 'selectedLocationId', 'selectedListId', 'quantityAll', 'quantityFoil', 'quantityReg'] as const,
+  sets: ['selectedGoalId', 'selectedLocationId', 'selectedListId', 'completionStatus'] as const,
 };
 
 // Sort options that only work when userId is present (collection context). useFilteredSortBy

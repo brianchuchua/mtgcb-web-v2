@@ -3,7 +3,7 @@
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import { Box, Button, Typography } from '@mui/material';
 import { usePathname } from 'next/navigation';
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import SubsetSection from './SubsetSection';
 import { useGetCostToCompleteQuery } from '@/api/sets/setsApi';
@@ -24,6 +24,9 @@ import { useQuickNavReset } from '@/features/browse/hooks/useQuickNavReset';
 import { useBrowseController } from '@/features/browse/useBrowseController';
 import { CardGrid, CardTable, ErrorBanner } from '@/features/browse/views';
 import InfoBanner from '@/features/browse/views/InfoBanner';
+import { cardIdsOnPage } from '@/features/lists/addToList';
+import { AddAllToListButton, MassAddToListPanel } from '@/features/lists/components/MassAddToListPanel';
+import { useIsLoggedIn } from '@/features/lists/useListsDisplay';
 import { resetSearch, clearSelectedGoal, clearSelectedLocation, selectIncludeSubsetsInSets } from '@/redux/slices/browse';
 import pluralize from '@/utils/pluralize';
 import { useCardSearchParams } from '@/hooks/useBrowseSearchParams';
@@ -114,6 +117,11 @@ export default function SetBrowseClient({ setSlug }: SetBrowseClientProps) {
   const isCardTableView = browseController.view === 'cards' && browseController.viewMode === 'table';
 
   const cardsProps = browseController.cardsProps as CardsProps;
+
+  const isLoggedIn = useIsLoggedIn();
+  const [isMassListOpen, setIsMassListOpen] = useState(false);
+  const pageCardIds = browseController.view === 'cards' ? cardIdsOnPage(cardsProps?.items) : [];
+  const showListsAction = isLoggedIn && pageCardIds.length > 0;
 
   if (isSetLoading) {
     return (
@@ -258,7 +266,18 @@ export default function SetBrowseClient({ setSlug }: SetBrowseClientProps) {
         onSubsetSelect={handleSubsetSelect}
         parentSet={parentSet}
         currentPath={pathname}
+        printTitle={set?.name}
+        additionalAction={
+          showListsAction ? <AddAllToListButton onClick={() => setIsMassListOpen((open) => !open)} /> : undefined
+        }
       />
+      {isLoggedIn && (
+        <MassAddToListPanel
+          isOpen={isMassListOpen && showListsAction}
+          cardIds={pageCardIds}
+          onClose={() => setIsMassListOpen(false)}
+        />
+      )}
       <SearchDescription forceView="cards" />
 
       {browseController.error ? (

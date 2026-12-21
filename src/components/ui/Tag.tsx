@@ -5,8 +5,8 @@ import { HTMLAttributes, ReactNode } from 'react';
 
 // A label that only tells you something. Chips you press or remove stay round MUI Chips:
 // round means pressable, square-ish means informational.
-export const Tag = ({ tone = 'neutral', quiet = false, icon, children, ...rest }: TagProps) => (
-  <Root tone={tone} quiet={quiet} {...rest}>
+export const Tag = ({ tone = 'neutral', quiet = false, soft = false, icon, children, ...rest }: TagProps) => (
+  <Root tone={tone} quiet={quiet} soft={soft} {...rest}>
     {icon}
     <Text>{children}</Text>
   </Root>
@@ -18,6 +18,9 @@ export interface TagProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: TagTone;
   // No box, just an icon and a word. For metadata that should not compete with real labels.
   quiet?: boolean;
+  // The box keeps a tint of the colour and the words are plain. For a label repeated down a
+  // page, where coloured words on every row would shout.
+  soft?: boolean;
   icon?: ReactNode;
   children: ReactNode;
   sx?: SxProps<Theme>;
@@ -33,8 +36,8 @@ const hueFor = (theme: Theme, tone: TagTone): string => {
 };
 
 const Root = styled('span', {
-  shouldForwardProp: (prop) => prop !== 'tone' && prop !== 'quiet',
-})<{ tone: TagTone; quiet: boolean }>(({ theme, tone, quiet }) => {
+  shouldForwardProp: (prop) => prop !== 'tone' && prop !== 'quiet' && prop !== 'soft',
+})<{ tone: TagTone; quiet: boolean; soft: boolean }>(({ theme, tone, quiet, soft }) => {
   const hue = hueFor(theme, tone);
   const neutral = tone === 'neutral';
   return {
@@ -56,9 +59,10 @@ const Root = styled('span', {
       : {
           padding: '0 8px',
           borderRadius: 6,
-          color: neutral ? theme.palette.text.secondary : hue,
-          backgroundColor: alpha(neutral ? theme.palette.text.primary : hue, neutral ? 0.07 : 0.13),
-          boxShadow: `inset 0 0 0 1px ${alpha(neutral ? theme.palette.text.primary : hue, neutral ? 0.12 : 0.28)}`,
+          color: neutral || soft ? theme.palette.text.secondary : hue,
+          ...(soft && { fontWeight: 500 }),
+          backgroundColor: alpha(neutral ? theme.palette.text.primary : hue, neutral ? 0.07 : soft ? 0.1 : 0.13),
+          boxShadow: `inset 0 0 0 1px ${alpha(neutral ? theme.palette.text.primary : hue, neutral ? 0.12 : soft ? 0.24 : 0.28)}`,
         }),
   };
 });

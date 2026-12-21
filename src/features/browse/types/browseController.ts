@@ -1,3 +1,4 @@
+import type { CardModel } from '@/api/browse/types';
 import { CardSettingGroup } from '@/components/cards/CardSettingsPanel';
 import { PriceType } from '@/types/pricing';
 
@@ -116,6 +117,9 @@ export interface SortingState {
 export interface CardData {
   items: any[];
   rawItems: any[];
+  // The page as the API sent it, for printing.
+  apiCards?: CardModel[];
+  priceType: 'market' | 'low' | 'average' | 'high';
   total: number;
   isLoading: boolean;
   isFetching: boolean;
@@ -146,6 +150,7 @@ export interface SetData {
   isLoading: boolean;
   error: any;
   apiArgs: any;
+  priceType: 'market' | 'low' | 'average' | 'high';
   costToComplete: any;
   refetch: () => void;
   username?: string;

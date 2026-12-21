@@ -1,7 +1,11 @@
 'use client';
 
+import { SORT_CHOICES } from '@/features/lists/sortFields';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { PriceType } from '@/types/pricing';
+
+const LIST_SORT_CHOICES = SORT_CHOICES;
+export type ListSortChoice = (typeof LIST_SORT_CHOICES)[number];
 
 interface DisplaySettings {
   // Price settings
@@ -11,6 +15,10 @@ interface DisplaySettings {
   preferredViewMode: 'grid' | 'table';
   preferredCardViewMode: 'grid' | 'table';
   preferredSetViewMode: 'grid' | 'table';
+  // A list page. Kept apart from Browse: a list opens as a table, where cards are ticked off.
+  listViewMode: 'grid' | 'table';
+  // How the cards on a list page are ordered. The API does the sorting.
+  listSort: ListSortChoice;
 
   // Page sizes
   cardsPageSize: number;
@@ -36,6 +44,8 @@ interface DisplaySettings {
   cardOwnedFoilIsVisible: boolean;
   cardGoalProgressIsVisible: boolean;
   cardLocationsIsVisible: boolean;
+  cardListsIsVisible: boolean;
+  cardAddToIsVisible: boolean;
 
   // Set display settings (grid view)
   setNameIsVisible: boolean;
@@ -79,6 +89,7 @@ interface DisplaySettings {
   lastModifiedIsVisible: boolean;
   tableQuantityIsVisible: boolean;
   tableLocationsIsVisible: boolean;
+  tableListsIsVisible: boolean;
 
   // Collection set-specific settings
   completionIsVisible: boolean;
@@ -115,7 +126,7 @@ interface DisplaySettingsContextType {
   resetToDefaults: () => void;
 }
 
-const DEFAULT_SETTINGS: DisplaySettings = {
+export const DEFAULT_SETTINGS: DisplaySettings = {
   // Price settings
   priceType: PriceType.Market,
 
@@ -123,6 +134,8 @@ const DEFAULT_SETTINGS: DisplaySettings = {
   preferredViewMode: 'grid',
   preferredCardViewMode: 'grid',
   preferredSetViewMode: 'grid',
+  listViewMode: 'table',
+  listSort: 'name',
 
   // Page sizes
   cardsPageSize: 20,
@@ -148,6 +161,8 @@ const DEFAULT_SETTINGS: DisplaySettings = {
   cardOwnedFoilIsVisible: true,
   cardGoalProgressIsVisible: false,
   cardLocationsIsVisible: true,
+  cardListsIsVisible: true,
+  cardAddToIsVisible: true,
 
   // Set display settings (grid view)
   setNameIsVisible: true,
@@ -191,6 +206,7 @@ const DEFAULT_SETTINGS: DisplaySettings = {
   lastModifiedIsVisible: false,
   tableQuantityIsVisible: true,
   tableLocationsIsVisible: true,
+  tableListsIsVisible: true,
 
   // Collection set-specific settings
   completionIsVisible: true,
@@ -334,6 +350,15 @@ export function useCardDisplaySettings() {
   };
 }
 
+export function useListDisplaySettings() {
+  const { settings } = useDisplaySettings();
+  return {
+    cardListsIsVisible: settings.cardListsIsVisible,
+    cardAddToIsVisible: settings.cardAddToIsVisible,
+    tableListsIsVisible: settings.tableListsIsVisible,
+  };
+}
+
 export function useCostsToCompleteExpanded(): [boolean, (value: boolean) => void] {
   const { settings, updateSetting } = useDisplaySettings();
   return [settings.costsToCompleteExpanded, (value) => updateSetting('costsToCompleteExpanded', value)];
@@ -427,6 +452,17 @@ export function useCollectionSetSettings() {
 export function usePreferredViewMode(): ['grid' | 'table', (value: 'grid' | 'table') => void] {
   const { settings, updateSetting } = useDisplaySettings();
   return [settings.preferredViewMode, (value) => updateSetting('preferredViewMode', value)];
+}
+
+export function useListViewMode(): ['grid' | 'table', (value: 'grid' | 'table') => void] {
+  const { settings, updateSetting } = useDisplaySettings();
+  return [settings.listViewMode === 'grid' ? 'grid' : 'table', (value) => updateSetting('listViewMode', value)];
+}
+
+export function useListSort(): [ListSortChoice, (value: ListSortChoice) => void] {
+  const { settings, updateSetting } = useDisplaySettings();
+  const stored = settings.listSort;
+  return [LIST_SORT_CHOICES.includes(stored) ? stored : 'name', (value) => updateSetting('listSort', value)];
 }
 
 export function useCardsPageSize(): [number, (value: number) => void] {

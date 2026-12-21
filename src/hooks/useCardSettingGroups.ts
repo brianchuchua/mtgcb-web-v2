@@ -7,10 +7,12 @@ import {
   useLayoutSettings,
   useTableCardSettings,
   useCollectionSettings,
+  useListDisplaySettings,
   usePriceType,
   usePreferredViewMode
 } from '@/contexts/DisplaySettingsContext';
 import { CardSelectSetting, CardSettingGroup, CardSliderSetting } from '@/components/cards/CardSettingsPanel';
+import { useIsLoggedIn } from '@/features/lists/useListsDisplay';
 import { PriceType } from '@/types/pricing';
 
 export const useCardSettingGroups = (explicitViewMode?: 'grid' | 'table'): CardSettingGroup[] => {
@@ -21,6 +23,8 @@ export const useCardSettingGroups = (explicitViewMode?: 'grid' | 'table'): CardS
   const layoutSettings = useLayoutSettings();
   const tableCardSettings = useTableCardSettings();
   const collectionSettings = useCollectionSettings();
+  const listDisplaySettings = useListDisplaySettings();
+  const isLoggedIn = useIsLoggedIn();
   const [priceType, setPriceType] = usePriceType();
   const [preferredViewMode] = usePreferredViewMode();
 
@@ -87,6 +91,24 @@ export const useCardSettingGroups = (explicitViewMode?: 'grid' | 'table'): CardS
         setVisibility: (value: boolean) => updateSetting('cardLocationsIsVisible', value),
         type: 'toggle',
       },
+      ...(isLoggedIn
+        ? [
+            {
+              key: 'lists',
+              label: 'Lists',
+              isVisible: listDisplaySettings.cardListsIsVisible,
+              setVisibility: (value: boolean) => updateSetting('cardListsIsVisible', value),
+              type: 'toggle' as const,
+            },
+            {
+              key: 'addTo',
+              label: '"Add to..." button',
+              isVisible: listDisplaySettings.cardAddToIsVisible,
+              setVisibility: (value: boolean) => updateSetting('cardAddToIsVisible', value),
+              type: 'toggle' as const,
+            },
+          ]
+        : []),
     ],
   };
 
@@ -245,6 +267,17 @@ export const useCardSettingGroups = (explicitViewMode?: 'grid' | 'table'): CardS
         setVisibility: (value: boolean) => updateSetting('tableLocationsIsVisible', value),
         type: 'toggle',
       },
+      ...(isLoggedIn
+        ? [
+            {
+              key: 'tableLists',
+              label: 'Lists',
+              isVisible: listDisplaySettings.tableListsIsVisible,
+              setVisibility: (value: boolean) => updateSetting('tableListsIsVisible', value),
+              type: 'toggle' as const,
+            },
+          ]
+        : []),
     ],
   };
 

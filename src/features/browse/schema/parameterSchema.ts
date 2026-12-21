@@ -447,6 +447,12 @@ export const browseParameterSchema: Record<string, ParameterConfig> = {
     urlParam: 'includeChildLocations',
     defaultValue: false,
   },
+  selectedListId: {
+    type: 'number',
+    mode: 'cards',
+    urlParam: 'listId',
+    defaultValue: undefined,
+  },
   isReserved: {
     type: 'boolean',
     mode: 'cards',

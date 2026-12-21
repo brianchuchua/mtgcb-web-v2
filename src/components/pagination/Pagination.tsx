@@ -33,6 +33,8 @@ import ParentDropdown from './ParentDropdown';
 import SortToggleButton from './SortToggleButton';
 import { TOOLBAR_BUTTON_HEIGHT, TOOLBAR_ICON_BUTTON_WIDTH } from './toolbarButtonSize';
 import SubsetDropdown from './SubsetDropdown';
+import { PrintViewButton } from '@/features/print/PrintViewButton';
+import type { PrintSource } from '@/features/print/viewPrint';
 import { useCardSettingGroups } from '@/hooks/useCardSettingGroups';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { getSortOptionLabel } from '@/features/browse/BrowseSearchForm/utils/sortOptions';
@@ -69,6 +71,8 @@ const Pagination: React.FC<PaginationProps> = ({
   onSortByChange,
   onSortOrderChange,
   sortOptions = [],
+  print,
+  printTitle,
 }) => {
   const theme = useTheme();
   const [localCurrentPage, setLocalCurrentPage] = useState(currentPage);
@@ -200,6 +204,9 @@ const Pagination: React.FC<PaginationProps> = ({
                       goalId={goalId}
                       customItemName={customItemName}
                       hideSettingsPanel={hideSettingsPanel}
+                      print={print}
+                      printTitle={printTitle}
+                      isLoading={isLoading}
                     />
                   </RightControlsGroup>
                 </TabletControlsRow>
@@ -262,6 +269,9 @@ const Pagination: React.FC<PaginationProps> = ({
                       goalId={goalId}
                       customItemName={customItemName}
                       hideSettingsPanel={hideSettingsPanel}
+                      print={print}
+                      printTitle={printTitle}
+                      isLoading={isLoading}
                     />
                   </RightControlsGroup>
                 </MobileControlsRow>
@@ -359,6 +369,10 @@ const Pagination: React.FC<PaginationProps> = ({
               goalId={goalId}
               customItemName={customItemName}
               hideSettingsPanel={hideSettingsPanel}
+              // This copy is hidden on small screens, where the row above has the button.
+              print={isSmallScreen ? undefined : print}
+              printTitle={printTitle}
+              isLoading={isLoading}
             />
           </RightSection>
         </TopPaginationLayout>
@@ -410,6 +424,9 @@ export interface PaginationProps {
   onSortByChange?: (e: SelectChangeEvent<SortByOption>) => void;
   onSortOrderChange?: (e: SelectChangeEvent<SortOrderOption>) => void;
   sortOptions?: React.ReactNode[];
+  // What the page is showing, for the Print button beside the gear. Absent: no button.
+  print?: PrintSource;
+  printTitle?: string;
 }
 
 Pagination.displayName = 'Pagination';
@@ -683,6 +700,9 @@ interface PageSizeControlProps {
   goalId?: string;
   customItemName?: string;
   hideSettingsPanel?: boolean;
+  print?: PrintSource;
+  printTitle?: string;
+  isLoading?: boolean;
 }
 
 const PageSizeControl: React.FC<PageSizeControlProps> = ({
@@ -700,6 +720,9 @@ const PageSizeControl: React.FC<PageSizeControlProps> = ({
   goalId,
   customItemName,
   hideSettingsPanel = false,
+  print,
+  printTitle,
+  isLoading = false,
 }) => {
   const defaultCardSettingGroups = useCardSettingGroups(viewMode);
   const cardSettingGroups = customSettingGroups || defaultCardSettingGroups;
@@ -742,8 +765,14 @@ const PageSizeControl: React.FC<PageSizeControlProps> = ({
         <SubsetDropdown subsets={subsets} onSubsetSelect={onSubsetSelect} />
       )}
 
-      {!hideSettingsPanel && (
+      {print && (
         <Box sx={{ ml: 1 }}>
+          <PrintViewButton source={print} title={printTitle} disabled={isLoading} />
+        </Box>
+      )}
+
+      {!hideSettingsPanel && (
+        <Box sx={{ ml: print ? 0 : 1 }}>
           <CardSettingsPanel
             settingGroups={cardSettingGroups}
             panelId={`${contentType}${viewMode === 'grid' ? 'Gallery' : 'Table'}Settings`}

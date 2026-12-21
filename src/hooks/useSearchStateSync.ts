@@ -34,6 +34,7 @@ const SEARCH_FIELDS: Array<keyof BrowseSearchParams> = [
   'includeBadDataOnly',
   'selectedGoalId',
   'selectedLocationId',
+  'selectedListId',
   'includeChildLocations',
   'showGoals',
   // Note: NOT including sort, checkboxes, pagination (those are preferences in localStorage)
@@ -222,6 +223,7 @@ export function forgetStoredGoal(goalId?: number): void {
 export const SHARED_CROSS_VIEW_FIELDS: ReadonlyArray<keyof BrowseSearchParams> = [
   'selectedGoalId',
   'selectedLocationId',
+  'selectedListId',
   'includeChildLocations',
   'showGoals',
 ];

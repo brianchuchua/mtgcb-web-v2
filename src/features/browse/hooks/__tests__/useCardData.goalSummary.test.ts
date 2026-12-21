@@ -19,6 +19,7 @@ jest.mock('@/hooks/usePriceType', () => ({
 jest.mock('@/contexts/DisplaySettingsContext', () => ({
   useCardDisplaySettings: () => ({ locationsIsVisible: false }),
   useCollectionSettings: () => ({ tableLocationsIsVisible: false }),
+  useListDisplaySettings: () => ({ cardListsIsVisible: true, tableListsIsVisible: true }),
 }));
 
 const SUMMARY = { goalId: 7, goalName: 'Every card', totalCards: 100, collectedCards: 40, percentageCollected: 40 };

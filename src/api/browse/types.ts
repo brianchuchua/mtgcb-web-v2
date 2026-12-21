@@ -1,3 +1,5 @@
+import type { CardListMembership } from '@/api/lists/types';
+
 /**
  * A date filter, as comparison tokens: `'>=2019'`, `'<=2020-06'`, `'2022-11-18'`,
  * or several ANDed into a range. Bounds may be a year, a year-month or a full
@@ -13,6 +15,8 @@ export type DateApiCondition =
 export interface CardModel {
   id: string;
   name: string;
+  // The name without a variant suffix such as "(Showcase)".
+  pureName?: string | null;
   scryfallId: string;
   setId: string;
   setName: string;
@@ -122,6 +126,8 @@ export interface CardModel {
     quantityReg: number;
     quantityFoil: number;
   }[];
+  // The logged-in caller's lists this card is on, most recently added first (only present when includeLists is true)
+  lists?: CardListMembership[];
 }
 
 export interface GoalSummary {
@@ -251,6 +257,8 @@ export interface CardApiParams {
   locationId?: number;
   includeChildLocations?: boolean;
   includeLocations?: boolean;
+  includeLists?: boolean;
+  listId?: number;
   includeBadDataOnly?: boolean;
   isReserved?: boolean;
   isFullArt?: boolean;

@@ -29,6 +29,8 @@ import {
 interface ResetSearchOptions {
   preserveGoal?: boolean;
   preserveLocation?: boolean;
+  // The list filter. Goal and location changes keep it; "Reset Search" does not.
+  preserveList?: boolean;
 }
 
 /**
@@ -481,6 +483,8 @@ export const browseSlice = createSlice({
     resetSearch: (state, action: PayloadAction<ResetSearchOptions | undefined>) => {
       const preserveGoal = action.payload?.preserveGoal || false;
       const preserveLocation = action.payload?.preserveLocation || false;
+      const preserveList = action.payload?.preserveList || false;
+      const currentListId = state.cardsSearchParams.selectedListId ?? state.setsSearchParams.selectedListId;
 
       // Preserve pagination
       const pagination =
@@ -569,6 +573,15 @@ export const browseSlice = createSlice({
       if (!preserveLocation) {
         delete state.cardsSearchParams.selectedLocationId;
         delete state.setsSearchParams.selectedLocationId;
+      }
+
+      // The list filter is written to both views, like the location.
+      if (preserveList && currentListId != null) {
+        state.cardsSearchParams.selectedListId = currentListId;
+        state.setsSearchParams.selectedListId = currentListId;
+      } else {
+        delete state.cardsSearchParams.selectedListId;
+        delete state.setsSearchParams.selectedListId;
       }
 
       // Clear sessionStorage search state
@@ -673,6 +686,16 @@ export const browseSlice = createSlice({
       delete state.cardsSearchParams.selectedLocationId;
       delete state.setsSearchParams.selectedLocationId;
     },
+    setSelectedListId: (state, action: PayloadAction<number | null>) => {
+      // Apply to both card and set search params, as the location does
+      if (action.payload === null) {
+        delete state.cardsSearchParams.selectedListId;
+        delete state.setsSearchParams.selectedListId;
+      } else {
+        state.cardsSearchParams.selectedListId = action.payload;
+        state.setsSearchParams.selectedListId = action.payload;
+      }
+    },
   },
 });
 
@@ -719,6 +742,7 @@ export const {
   clearSelectedGoal,
   setShowGoals,
   setSelectedLocationId,
+  setSelectedListId,
   setIncludeChildLocations,
   clearSelectedLocation,
 } = browseSlice.actions;

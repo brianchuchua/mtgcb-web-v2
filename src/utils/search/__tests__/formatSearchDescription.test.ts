@@ -167,3 +167,19 @@ describe('formatSearchDescription — no filter is silently undescribed', () => 
     expect(describeCards(params)).not.toBe('cards: all');
   });
 });
+
+describe('the list filter', () => {
+  it('says the cards are on a list', () => {
+    const text = formatSearchDescription({}, 'cards', false, null, undefined, null, false, false, 12);
+    expect(text).toMatch(/ on list$/);
+  });
+
+  it('comes after the location', () => {
+    const text = formatSearchDescription({}, 'cards', false, null, undefined, 3, false, false, 12);
+    expect(text).toMatch(/ in location on list$/);
+  });
+
+  it('says nothing without one', () => {
+    expect(formatSearchDescription({}, 'cards')).not.toContain('on list');
+  });
+});

@@ -1,7 +1,7 @@
 'use client';
 
 import { Box } from '@mui/material';
-import React from 'react';
+import React, { useState } from 'react';
 import { SearchDescription } from '@/components/browse/SearchDescription';
 import { Pagination } from '@/components/pagination';
 import SetDisplay, { SetDisplayProps } from '@/components/sets/SetDisplay';
@@ -10,6 +10,9 @@ import { CardsProps } from '@/features/browse/types/browseController';
 import { useBrowseController } from '@/features/browse/useBrowseController';
 import { useQuickNavReset } from '@/features/browse/hooks/useQuickNavReset';
 import { CardGrid, CardTable, ErrorBanner } from '@/features/browse/views';
+import { cardIdsOnPage } from '@/features/lists/addToList';
+import { AddAllToListButton, MassAddToListPanel } from '@/features/lists/components/MassAddToListPanel';
+import { useIsLoggedIn } from '@/features/lists/useListsDisplay';
 
 export default function BrowseClient() {
   const browseController = useBrowseController();
@@ -25,10 +28,27 @@ export default function BrowseClient() {
   const cardsProps = browseController.cardsProps as CardsProps;
   const setsProps = browseController.setsProps as SetDisplayProps;
 
+  const isLoggedIn = useIsLoggedIn();
+  const [isMassListOpen, setIsMassListOpen] = useState(false);
+  const pageCardIds = browseController.view === 'cards' ? cardIdsOnPage(cardsProps?.items) : [];
+  const showListsAction = isLoggedIn && pageCardIds.length > 0;
+
   return (
     <Box>
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Browse' }]} />
-      <Pagination {...browseController.paginationProps} />
+      <Pagination
+        {...browseController.paginationProps}
+        additionalAction={
+          showListsAction ? <AddAllToListButton onClick={() => setIsMassListOpen((open) => !open)} /> : undefined
+        }
+      />
+      {isLoggedIn && (
+        <MassAddToListPanel
+          isOpen={isMassListOpen && showListsAction}
+          cardIds={pageCardIds}
+          onClose={() => setIsMassListOpen(false)}
+        />
+      )}
       <SearchDescription />
 
       {browseController.error ? (

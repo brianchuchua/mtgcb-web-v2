@@ -39,6 +39,7 @@ import { useQuickNavReset } from '@/features/browse/hooks/useQuickNavReset';
 import { CardsProps, SetsProps } from '@/features/browse/types';
 import { CardGrid, CardTable, ErrorBanner, PrivacyErrorBanner } from '@/features/browse/views';
 import { useCollectionBrowseController } from '@/features/collections/useCollectionBrowseController';
+import { MassAddToListMenuItem, MassAddToListPanel } from '@/features/lists/components/MassAddToListPanel';
 import { useAuth } from '@/hooks/useAuth';
 import { useConfettiBurst, useGoalCompletionTrigger } from '@/hooks/useConfetti';
 import { selectIncludeSubsetsInSets, selectSelectedGoalId } from '@/redux/slices/browse';
@@ -76,6 +77,9 @@ export const CollectionClient: React.FC<CollectionClientProps> = ({ userId }) =>
   const [isMassUpdateLocationOpen, setIsMassUpdateLocationOpen] = useState(false);
   const [massUpdateLocations, { isLoading: isMassUpdateLocationLoading }] = useMassUpdateLocationsMutation();
 
+  // Mass add to a list
+  const [isMassListOpen, setIsMassListOpen] = useState(false);
+
   // Fetch user locations for the "Add card to location" button
   const { data: locationsResponse } = useGetLocationHierarchyQuery(undefined, {
     skip: !isOwnCollection,
@@ -105,7 +109,8 @@ export const CollectionClient: React.FC<CollectionClientProps> = ({ userId }) =>
   }, [view, cardsProps]);
 
   const showMassUpdateAction = view === 'cards' && visibleCardIds.length > 0;
-  const showLocationsAction = view === 'cards' && hasLocations && ownedVisibleCardIds.length > 0;
+  // Offered with or without a location made: the panel can make one.
+  const showLocationsAction = view === 'cards' && ownedVisibleCardIds.length > 0;
 
   // Menu handlers
   const handleMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
@@ -494,6 +499,7 @@ export const CollectionClient: React.FC<CollectionClientProps> = ({ userId }) =>
         />
       )}
 
+
       <Pagination
         {...paginationProps}
         additionalAction={
@@ -551,6 +557,14 @@ export const CollectionClient: React.FC<CollectionClientProps> = ({ userId }) =>
                         <ListItemText>Locations</ListItemText>
                       </MenuItem>
                     )}
+                    {showMassUpdateAction && (
+                      <MassAddToListMenuItem
+                        onClick={() => {
+                          setIsMassListOpen((open) => !open);
+                          setMenuAnchorEl(null);
+                        }}
+                      />
+                    )}
                   </Menu>
                 </>
               )}
@@ -585,6 +599,14 @@ export const CollectionClient: React.FC<CollectionClientProps> = ({ userId }) =>
             isLoading={isMassUpdateLocationLoading}
             cardCount={ownedVisibleCardIds.length}
           />
+          {isOwnCollection && (
+            <MassAddToListPanel
+              isOpen={isMassListOpen && showMassUpdateAction}
+              spaceAbove={isMassUpdateOpen || isMassUpdateLocationOpen}
+              cardIds={visibleCardIds}
+              onClose={() => setIsMassListOpen(false)}
+            />
+          )}
         </>
       )}
       <SearchDescription />

@@ -21,6 +21,7 @@ import browseReducer, {
   setRarities,
   setSearchName,
   setSelectedGoalId,
+  setSelectedListId,
   setSelectedLocationId,
   setSetCategories,
   setSetCode,
@@ -238,6 +239,28 @@ describe('browseSlice — goal and location', () => {
       expect(cleared.cardsSearchParams).not.toHaveProperty('selectedLocationId');
       expect(cleared.setsSearchParams).not.toHaveProperty('selectedLocationId');
     });
+  });
+
+  it('setSelectedListId writes to both views and null clears both', () => {
+    const stored = browseReducer(initial(), setSelectedListId(8));
+    expect(stored.cardsSearchParams.selectedListId).toBe(8);
+    expect(stored.setsSearchParams.selectedListId).toBe(8);
+
+    const cleared = browseReducer(stored, setSelectedListId(null));
+    expect(cleared.cardsSearchParams).not.toHaveProperty('selectedListId');
+    expect(cleared.setsSearchParams).not.toHaveProperty('selectedListId');
+  });
+
+  it('resetSearch drops the list filter unless asked to keep it', () => {
+    const stored = browseReducer(initial(), setSelectedListId(8));
+
+    const kept = browseReducer(stored, resetSearch({ preserveGoal: true, preserveLocation: true, preserveList: true }));
+    expect(kept.cardsSearchParams.selectedListId).toBe(8);
+    expect(kept.setsSearchParams.selectedListId).toBe(8);
+
+    const dropped = browseReducer(stored, resetSearch({ preserveGoal: false, preserveLocation: false }));
+    expect(dropped.cardsSearchParams).not.toHaveProperty('selectedListId');
+    expect(dropped.setsSearchParams).not.toHaveProperty('selectedListId');
   });
 
   it('setIncludeChildLocations writes to both views', () => {

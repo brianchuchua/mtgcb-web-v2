@@ -6,6 +6,7 @@ import Grid from '@mui/material/Grid2';
 import React, { useMemo, useState } from 'react';
 import { useGetCardsQuery } from '@/api/browse/browseApi';
 import { CardModel } from '@/api/browse/types';
+import { useGetLocationHierarchyQuery } from '@/api/locations/locationsApi';
 import { useGetAllSetsQuery } from '@/api/sets/setsApi';
 import {
   CardDetailsSection,
@@ -20,6 +21,7 @@ import { Notice, noticeActionSx } from '@/components/ui/Notice';
 import Breadcrumbs from '@/components/ui/breadcrumbs';
 import { useShareTokenContext } from '@/contexts/ShareTokenContext';
 import PrivacyErrorBanner from '@/features/browse/views/PrivacyErrorBanner';
+import { useIncludeLists } from '@/features/lists/useListsDisplay';
 import { useAuth } from '@/hooks/useAuth';
 import { usePriceType } from '@/hooks/usePriceType';
 import { generateTCGPlayerLink } from '@/utils/affiliateLinkBuilder';
@@ -121,6 +123,9 @@ export default function CollectionCardClient({ userId, cardId, cardSlug }: Colle
   const priceType = usePriceType();
   const [otherPrintingsPage, setOtherPrintingsPage] = useState(0);
   const printingsPerPage = 20;
+  const includeLists = useIncludeLists();
+  const { data: locationsResponse } = useGetLocationHierarchyQuery(undefined, { skip: !isOwnCollection });
+  const hasLocations = (locationsResponse?.data || []).length > 0;
 
   const {
     data: cardsData,
@@ -135,6 +140,7 @@ export default function CollectionCardClient({ userId, cardId, cardSlug }: Colle
       offset: 0,
       select: selectFields as string[],
       includeLocations: true,
+      ...(includeLists && { includeLists: true }),
     },
     {
       skip: !cardId,
@@ -323,6 +329,8 @@ export default function CollectionCardClient({ userId, cardId, cardSlug }: Colle
             canBeFoil={card?.canBeFoil}
             canBeNonFoil={card?.canBeNonFoil}
             locations={card?.locations}
+            lists={card?.lists}
+            hasLocations={hasLocations}
             deprecated={card?.deprecated === true}
             backScryfallId={(card as any)?.backScryfallId ?? null}
             isOwnCollection={isOwnCollection}

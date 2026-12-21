@@ -10,9 +10,12 @@ import {
   selectSelectedGoalId,
   selectShowGoals,
   selectSelectedLocationId,
+  selectSelectedListId,
   selectIncludeChildLocations
 } from '@/redux/slices/browse';
 import { useCardSearchParams, useSetSearchParams } from '@/hooks/useBrowseSearchParams';
+import { useBrowseUrlContext } from '@/features/browse/BrowseSearchForm/hooks/useBrowseUrlContext';
+import { useLoggedInUserId } from '@/features/lists/useListsDisplay';
 import { useIsCollectionContext } from '@/hooks/useIsCollectionContext';
 import { formatSearchDescription } from '@/utils/search/formatSearchDescription';
 
@@ -20,7 +23,8 @@ interface SearchDescriptionProps extends Omit<TypographyProps, 'children'> {
   forceView?: 'cards' | 'sets';
 }
 
-export function SearchDescription({ forceView, ...typographyProps }: SearchDescriptionProps) {
+// The search in words, without the leading "Searching". The page shows it and a printout repeats it.
+export function useSearchDescription(forceView?: 'cards' | 'sets'): string {
   const pathname = usePathname();
   const viewFromRedux = useSelector(selectViewContentType);
   const contentType = forceView ?? viewFromRedux;
@@ -32,6 +36,12 @@ export function SearchDescription({ forceView, ...typographyProps }: SearchDescr
   const rawSelectedGoalId = useSelector(selectSelectedGoalId);
   const rawSelectedLocationId = useSelector(selectSelectedLocationId);
   const showGoals = useSelector(selectShowGoals);
+  const rawSelectedListId = useSelector(selectSelectedListId);
+  // The list filter is only applied on your own collection.
+  const { userId: collectionUserId } = useBrowseUrlContext();
+  const myUserId = useLoggedInUserId();
+  const isOwnCollection = myUserId !== undefined && myUserId === collectionUserId;
+  const displayListId = isOwnCollection && contentType === 'cards' ? rawSelectedListId : null;
   const includeChildLocations = useSelector(selectIncludeChildLocations);
 
   // Determine if we're in a collection context
@@ -60,10 +70,17 @@ export function SearchDescription({ forceView, ...typographyProps }: SearchDescr
       showGoals,
       displayLocationId,      // Use filtered value
       includeChildLocations,
-      isSetPage
+      isSetPage,
+      displayListId,
     );
-  }, [searchParams, contentType, oneResultPerCardName, displayGoalId, showGoals, displayLocationId, includeChildLocations, isSetPage]);
-  
+  }, [searchParams, contentType, oneResultPerCardName, displayGoalId, showGoals, displayLocationId, includeChildLocations, isSetPage, displayListId]);
+
+  return description;
+}
+
+export function SearchDescription({ forceView, ...typographyProps }: SearchDescriptionProps) {
+  const description = useSearchDescription(forceView);
+
   return (
     <Typography 
       variant="body2" 

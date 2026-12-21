@@ -1,4 +1,5 @@
 import CloseIcon from '@mui/icons-material/Close';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import {
   Box,
@@ -40,6 +41,8 @@ interface CardLocationPillsProps {
   align?: 'left' | 'center';
   onAddLocation?: (event: React.MouseEvent) => void;
   isOwnCollection?: boolean;
+  // Renders the pills without their own row, so they can sit in a row with other chips.
+  inline?: boolean;
 }
 
 interface EditLocationDialogProps {
@@ -324,6 +327,7 @@ export default function CardLocationPills({
   align = 'center',
   onAddLocation,
   isOwnCollection = false,
+  inline = false,
 }: CardLocationPillsProps) {
   const { enqueueSnackbar } = useSnackbar();
   const [editingLocation, setEditingLocation] = useState<CardLocation | null>(null);
@@ -382,7 +386,11 @@ export default function CardLocationPills({
   return (
     <>
       <Box
-        sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: align === 'left' ? 'flex-start' : 'center' }}
+        sx={
+          inline
+            ? { display: 'contents' }
+            : { display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: align === 'left' ? 'flex-start' : 'center' }
+        }
       >
         {locations.map((location) => (
           <Chip
@@ -398,6 +406,8 @@ export default function CardLocationPills({
               </Box>
             }
             size="small"
+            icon={<LocationOnIcon sx={{ fontSize: '14px !important' }} />}
+            data-testid="location-pill"
             onClick={isOwnCollection ? () => handleChipClick(location) : undefined}
             onDelete={isOwnCollection ? (e) => handleRemoveClick(location, e as any) : undefined}
             deleteIcon={

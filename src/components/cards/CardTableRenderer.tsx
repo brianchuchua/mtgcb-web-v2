@@ -33,6 +33,8 @@ import { GoalStatusTableCell } from './GoalStatusTableCell';
 import { useUpdateCollectionMutation } from '@/api/collections/collectionsApi';
 import { DeprecatedUpdateIndicator } from '@/components/collections/DeprecatedUpdateIndicator';
 import { ResponsiveWidth, TableColumn } from '@/components/common/VirtualizedTable';
+import { CardListsTableCell } from '@/features/lists/components/CardListsControl';
+import { useListsDisplay } from '@/features/lists/useListsDisplay';
 import { PriceType } from '@/types/pricing';
 import { generateCardSlug } from '@/utils/cards/generateCardSlug';
 import { getCardBackImageUrl, getCardImageUrl } from '@/utils/cards/getCardImageUrl';
@@ -69,6 +71,8 @@ export const useCardTableColumns = (
   isOwnCollection?: boolean,
   hasLocations?: boolean,
 ): TableColumn<CardItemProps>[] => {
+  const { showListsColumn } = useListsDisplay();
+
   // Tooltip components
   const ReleaseDateTooltip = () => (
     <div>
@@ -162,6 +166,18 @@ export const useCardTableColumns = (
     {
       id: 'locations',
       label: 'Locations',
+      width: {
+        xs: '150px',
+        sm: '200px',
+        md: '250px',
+        default: '250px',
+      },
+      sortable: false,
+      align: 'center' as const,
+    },
+    {
+      id: 'lists',
+      label: 'Lists',
       width: {
         xs: '150px',
         sm: '200px',
@@ -304,11 +320,13 @@ export const useCardTableColumns = (
     }
 
     if (column.id === 'locations') {
-      // Show locations column when enabled in settings AND user has locations
-      // Hide the column if user has no locations, even if they enabled it in settings
+      // On your own collection the column shows with or without a location made, as the Lists
+      // column does: its dialog can make one (Brian, 2026-12-18). Elsewhere it waits for one.
       const userWantsLocations = displaySettings.locationsIsVisible ?? false;
-      return userWantsLocations && (hasLocations ?? true); // Default to true if hasLocations not provided (backwards compatibility)
+      return userWantsLocations && (Boolean(isOwnCollection) || (hasLocations ?? true));
     }
+
+    if (column.id === 'lists') return showListsColumn;
 
     return true;
   });
@@ -1071,6 +1089,7 @@ export const useCardRowRenderer = (
 ) => {
   const { showCardPreview, hideCardPreview } = useCardPreviewEffect([]);
   const pathname = usePathname();
+  const { showListsColumn } = useListsDisplay();
 
   const renderCardRow = (index: number, card: CardItemProps) => {
     // Check if we're in a collection view and extract userId
@@ -1238,9 +1257,8 @@ export const useCardRowRenderer = (
       }
     }
 
-    // Locations Cell - only render if column is visible AND user has locations
-    // This must match the column filtering logic to prevent header/cell mismatch
-    if (displaySettings.locationsIsVisible && (hasLocations ?? true)) {
+    // Locations Cell - this must match the column filtering logic to prevent header/cell mismatch
+    if (displaySettings.locationsIsVisible && (Boolean(isOwnCollection) || (hasLocations ?? true))) {
       cells.push(
         <CardLocationTableCell
           key="locations"
@@ -1254,6 +1272,24 @@ export const useCardRowRenderer = (
           locations={card.locations}
           isOwnCollection={isOwnCollection}
           hasLocations={hasLocations}
+        />,
+      );
+    }
+
+    // Lists Cell - same rule as the Lists column above
+    if (showListsColumn) {
+      cells.push(
+        <CardListsTableCell
+          key="lists"
+          card={{
+            id: parseInt(card.id),
+            name: card.name,
+            setName: card.setName,
+            collectorNumber: card.collectorNumber,
+            canBeFoil: card.canBeFoil,
+            canBeNonFoil: card.canBeNonFoil,
+          }}
+          lists={card.lists}
         />,
       );
     }
@@ -1544,6 +1580,11 @@ export const extractCardCellValue = (
         card.locations
           ?.map((loc) => `${loc.locationName} (R:${loc.quantityReg || 0} F:${loc.quantityFoil || 0})`)
           .join('; ') || ''
+      );
+    case 'lists':
+      return (
+        card.lists?.map((list) => `${list.listName} (R:${list.quantityReg || 0} F:${list.quantityFoil || 0})`).join('; ') ||
+        ''
       );
     case 'collectorNumber':
       return card.collectorNumber || '';

@@ -20,6 +20,7 @@ import { CardModel } from '@/api/browse/types';
 import { useDisplaySettings } from '@/features/browse/hooks/useDisplaySettings';
 import { useCollectionDisplaySettings } from '@/features/collections/hooks/useCollectionDisplaySettings';
 import { mapApiCardsToCardItems } from '@/features/browse/mappers';
+import { useIncludeLists } from '@/features/lists/useListsDisplay';
 import { useCardSettingGroups } from '@/hooks/useCardSettingGroups';
 import { usePreferredCardViewMode } from '@/contexts/DisplaySettingsContext';
 import { usePriceType } from '@/hooks/usePriceType';
@@ -58,6 +59,7 @@ export function useIndependentBrowseController({ setId, enabled = true, searchPa
   const displaySettings = userId ? collectionDisplaySettings : browseDisplaySettings;
   const cardSettingGroups = useCardSettingGroups(viewMode);
   const priceType = usePriceType();
+  const includeLists = useIncludeLists();
 
   // Build API parameters
   const apiArgs = useMemo(() => {
@@ -131,6 +133,7 @@ export function useIndependentBrowseController({ setId, enabled = true, searchPa
       sortBy: sortBy || baseParams.sortBy || 'releasedAt',
       sortDirection: sortOrder || baseParams.sortDirection || 'asc',
       select: selectFields,
+      ...(includeLists && { includeLists: true }),
       // Add goal-specific parameters when goal is selected
       // No showGoalProgress: subset sections never show the goal summary, and the per-card
       // goal fields come back without it.
@@ -139,7 +142,7 @@ export function useIndependentBrowseController({ setId, enabled = true, searchPa
         ...(showGoals !== 'all' && { showGoals }),
       }),
     };
-  }, [setId, userId, goalId, priceType, pageSize, currentPage, sortBy, sortOrder, searchParams, showGoals]);
+  }, [setId, userId, goalId, priceType, pageSize, currentPage, sortBy, sortOrder, searchParams, showGoals, includeLists]);
 
   // Fetch data
   const {
@@ -242,6 +245,14 @@ export function useIndependentBrowseController({ setId, enabled = true, searchPa
       isInitialLoading: isLoading && !cardsSearchResult,
       contentType: 'cards' as const,
       settingGroups: cardSettingGroups,
+      print: {
+        kind: 'cards' as const,
+        apiArgs,
+        pageItems: cardsSearchResult?.data?.cards ?? [],
+        total,
+        username: cardsSearchResult?.data?.username,
+        priceType,
+      },
     },
 
     cardsProps: {

@@ -68,7 +68,7 @@ const LocationSelector = ({ userId }: LocationSelectorProps) => {
     // Only reset search if the location is actually changing
     if (locationId !== selectedLocationId) {
       // Reset all search filters but preserve both goal and location selections
-      dispatch(resetSearch({ preserveGoal: true, preserveLocation: true }));
+      dispatch(resetSearch({ preserveGoal: true, preserveLocation: true, preserveList: true }));
 
       // Set the new location ID (UNASSIGNED_LOCATION_ID is the sentinel for "no assignment")
       dispatch(setSelectedLocationId(locationId));

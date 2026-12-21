@@ -7,6 +7,7 @@ import { Roboto } from 'next/font/google';
 import { ReactNode } from 'react';
 import ClientLayout from './ClientLayout';
 import Dashboard from '@/components/layout/Dashboard';
+import PrintHost from '@/components/print/PrintHost';
 import ChunkLoadErrorRecovery from '@/components/providers/ChunkLoadErrorRecovery';
 import NewVersionAvailable from '@/components/providers/NewVersionAvailable';
 import SnackbarProvider from '@/components/providers/NotistackProvider';
@@ -66,6 +67,7 @@ export default function RootLayout({
                   <SnackbarProvider>
                     <ChunkLoadErrorRecovery />
                     <NewVersionAvailable />
+                    <PrintHost />
                     <TCGPlayerProvider>
                       <SessionMessagesProvider>
                         <Dashboard>{children}</Dashboard>

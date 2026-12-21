@@ -52,7 +52,7 @@ const GoalSelector = ({ userId, alwaysShow = false }: GoalSelectorProps) => {
     // Only reset search if the goal is actually changing
     if (goalId !== selectedGoalId) {
       // Reset all search filters but preserve both goal and location selections
-      dispatch(resetSearch({ preserveGoal: true, preserveLocation: true }));
+      dispatch(resetSearch({ preserveGoal: true, preserveLocation: true, preserveList: true }));
 
       // Set the new goal ID
       dispatch(setSelectedGoalId(goalId));

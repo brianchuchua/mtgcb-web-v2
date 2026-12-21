@@ -277,6 +277,15 @@ function buildCardPayload({
       onSortByChange: handleSortByChange,
       onSortOrderChange: handleSortOrderChange,
       sortOptions,
+      print: {
+        kind: 'cards' as const,
+        apiArgs: cardData.apiArgs,
+        pageItems: cardData.apiCards ?? [],
+        total: cardData.total,
+        username: cardData.username,
+        goalName: cardData.goalSummary?.goalName,
+        priceType: cardData.priceType,
+      },
     },
 
     cardsProps: {
@@ -356,6 +365,15 @@ function buildSetPayload({
       onSortByChange: handleSortByChange,
       onSortOrderChange: handleSortOrderChange,
       sortOptions,
+      print: {
+        kind: 'sets' as const,
+        apiArgs: setData.apiArgs,
+        pageItems: setData.items,
+        total: setData.total,
+        username: setData.username,
+        hideCollectionValue: setData.collectionSummary?.hideCollectionValue,
+        priceType: setData.priceType,
+      },
     },
 
     /* No cardsProps while in Set mode */

@@ -18,6 +18,7 @@ import { useDashboardContext } from '@/components/layout/Dashboard/context/Dashb
 import AdvancedFilters from '@/features/browse/AdvancedFilters';
 import GoalCompletionSelector from '@/features/browse/GoalCompletionSelector';
 import GoalSelector from '@/features/browse/GoalSelector';
+import ListSelector from '@/features/browse/ListSelector';
 import LocationSelector from '@/features/browse/LocationSelector';
 import {
   usePreferredCardsSortBy,
@@ -219,6 +220,7 @@ const BrowseSearchForm: React.FC = () => {
               <GoalSelector userId={userId} />
               <GoalCompletionSelector />
               {contentType === 'cards' && <LocationSelector userId={userId} />}
+              {contentType === 'cards' && <ListSelector userId={userId} />}
             </>
           )}
 

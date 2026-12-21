@@ -202,7 +202,7 @@ describe('clearing', () => {
 describe('syncSharedFieldsToStorage', () => {
   it('lists the fields shared across views', () => {
     expect([...SHARED_CROSS_VIEW_FIELDS].sort()).toEqual(
-      ['includeChildLocations', 'selectedGoalId', 'selectedLocationId', 'showGoals'].sort(),
+      ['includeChildLocations', 'selectedGoalId', 'selectedListId', 'selectedLocationId', 'showGoals'].sort(),
     );
   });
 

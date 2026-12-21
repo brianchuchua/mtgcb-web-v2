@@ -15,6 +15,15 @@ interface ChangelogData {
 const changelogData: ChangelogData = {
   releases: [
     {
+      date: '2026-12-20',
+      version: '1.44.0',
+      changes: [
+        'Added support for lists to MTG CB! This includes plain lists, tradelists for cards you want to trade away, and wishlists for cards you want to acquire. Wishlists can also be shared as gift lists, where your friends can buy cards from it and then mark them as purchased.',
+        'Added the ability to print checklists from the browse view, collection view, set view, goal view, and from the new lists views.',
+      ],
+      type: 'feature',
+    },
+    {
       date: '2026-12-15',
       version: '1.43.3',
       changes: [

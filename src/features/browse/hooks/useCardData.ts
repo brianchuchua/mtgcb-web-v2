@@ -5,12 +5,13 @@ import { useGetCardsQuery, useGetGoalSummaryQuery } from '@/api/browse/browseApi
 import { CardModel } from '@/api/browse/types';
 import { isUnassignedLocation } from '@/api/locations/types';
 import { mapApiCardsToCardItems } from '@/features/browse/mappers';
-import { selectSelectedGoalId, selectShowGoals, selectSelectedLocationId, selectIncludeChildLocations } from '@/redux/slices/browse';
+import { selectSelectedGoalId, selectShowGoals, selectSelectedLocationId, selectSelectedListId, selectIncludeChildLocations } from '@/redux/slices/browse';
 import { usePriceType } from '@/hooks/usePriceType';
 import { generateCardSlug, generateCardUrl } from '@/utils/cards/generateCardSlug';
 import { buildApiParamsFromSearchParams } from '@/utils/searchParamsConverter';
 import { useCardDisplaySettings, useCollectionSettings } from '@/contexts/DisplaySettingsContext';
 import { getCollectionCardUrl } from '@/utils/collectionUrls';
+import { useIncludeLists, useLoggedInUserId } from '@/features/lists/useListsDisplay';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setCompilationState } from '@/redux/slices/compilationSlice';
 
@@ -37,6 +38,9 @@ export function useCardData({ searchParams, pagination, skip, userId }: UseCardD
   const includeChildLocations = useSelector(selectIncludeChildLocations);
   const cardDisplaySettings = useCardDisplaySettings();
   const collectionSettings = useCollectionSettings();
+  const includeLists = useIncludeLists();
+  const selectedListId = useSelector(selectSelectedListId);
+  const isOwnCollection = useLoggedInUserId() === userId && userId !== undefined;
 
   const apiArgs = useMemo(() => {
 
@@ -121,6 +125,8 @@ export function useCardData({ searchParams, pagination, skip, userId }: UseCardD
         priceType,
         includeLocations: cardDisplaySettings.locationsIsVisible || collectionSettings.tableLocationsIsVisible
       }),
+      // Lists belong to whoever is logged in, not to the collection being viewed.
+      ...(includeLists && { includeLists: true }),
       // Goal progress (goalSummary) comes from useGetGoalSummaryQuery below, not from each page.
       ...(selectedGoalId && userId && {
         goalId: selectedGoalId,
@@ -133,6 +139,9 @@ export function useCardData({ searchParams, pagination, skip, userId }: UseCardD
         locationId: selectedLocationId,
         ...(isUnassignedLocation(selectedLocationId) ? {} : { includeChildLocations }),
       }),
+      // The list filter is one of your own lists, on your own collection only. The API matches
+      // nothing for a list that is not the caller's.
+      ...(selectedListId && isOwnCollection && { listId: selectedListId }),
       limit: pagination.pageSize,
       offset: (pagination.currentPage - 1) * pagination.pageSize,
       sortBy: params.sortBy || 'releasedAt',
@@ -141,7 +150,7 @@ export function useCardData({ searchParams, pagination, skip, userId }: UseCardD
     };
 
     return result;
-  }, [searchParams, pagination, userId, priceType, selectedGoalId, showGoals, selectedLocationId, includeChildLocations, cardDisplaySettings.locationsIsVisible, collectionSettings.tableLocationsIsVisible]);
+  }, [searchParams, pagination, userId, priceType, selectedGoalId, showGoals, selectedLocationId, includeChildLocations, cardDisplaySettings.locationsIsVisible, collectionSettings.tableLocationsIsVisible, includeLists, selectedListId, isOwnCollection]);
 
   const queryConfig = {
     refetchOnFocus: false,
@@ -270,6 +279,8 @@ export function useCardData({ searchParams, pagination, skip, userId }: UseCardD
   return {
     items: displayItems,
     rawItems: items,
+    apiCards: cardsSearchResult?.data?.cards,
+    priceType,
     total,
     isLoading: isLoading && !cardsSearchResult, // Only true on initial load
     isFetching,

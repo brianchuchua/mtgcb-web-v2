@@ -23,3 +23,17 @@ export const clampCollectionQuantityDelta = (value: number): number =>
 
 export const clampGoalTargetQuantity = (value: number): number =>
   Math.min(GOAL_TARGET_QUANTITY_MAX, Math.max(GOAL_TARGET_QUANTITY_MIN, value));
+
+// Lists use the same bounds as goals and locations (mtgcb-api-v3 src/features/lists/types.ts).
+export const LIST_NAME_MAX_LENGTH = 255;
+export const LIST_NOTE_MAX_LENGTH = 1000;
+export const LIST_ENTRY_NOTE_MAX_LENGTH = 1000;
+export const LIST_QUANTITY_MIN = 0;
+export const LIST_QUANTITY_MAX = 9999;
+export const LIST_MASS_CARD_IDS_MAX = 500;
+// Different cards on one list, whatever their quantities. The API refuses more.
+export const LIST_CARDS_MAX = 500;
+export const LISTS_PER_USER_MAX = 500;
+
+export const clampListQuantity = (value: number): number =>
+  Math.min(LIST_QUANTITY_MAX, Math.max(LIST_QUANTITY_MIN, Number.isFinite(value) ? Math.trunc(value) : 0));

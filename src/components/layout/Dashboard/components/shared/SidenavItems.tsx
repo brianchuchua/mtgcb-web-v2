@@ -28,6 +28,7 @@ import {
 } from '@mui/icons-material';
 import { AutoStories as BinderIcon, SportsEsports as GameIcon } from '@mui/icons-material';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
   Box,
@@ -99,6 +100,8 @@ export const SidenavItems = ({ onNavigate }: SidenavItemsProps) => {
     const isOnCollectionPage =
       pathname === '/goals' ||
       pathname?.startsWith('/goals/') ||
+      pathname === '/lists' ||
+      pathname?.startsWith('/lists/') ||
       pathname?.startsWith('/locations') ||
       pathname === '/export' ||
       pathname === '/import' ||
@@ -223,6 +226,8 @@ export const SidenavItems = ({ onNavigate }: SidenavItemsProps) => {
                     selected={
                       pathname === '/goals' ||
                       pathname?.startsWith('/goals/') ||
+                      pathname === '/lists' ||
+                      pathname?.startsWith('/lists/') ||
                       pathname?.startsWith('/locations') ||
                       pathname === '/export' ||
                       pathname === '/import' ||
@@ -274,6 +279,21 @@ export const SidenavItems = ({ onNavigate }: SidenavItemsProps) => {
                         <BinderIcon />
                       </ListItemIcon>
                       <ListItemText primary="Locations" />
+                    </ListItemButton>
+                  </ListItem>
+                  <ListItem disablePadding>
+                    <ListItemButton
+                      component={Link}
+                      href="/lists"
+                      selected={pathname === '/lists' || pathname?.startsWith('/lists/')}
+                      onClick={handleClick}
+                      sx={{ pl: 4 }}
+                      data-testid="sidenav-lists"
+                    >
+                      <ListItemIcon>
+                        <FormatListBulletedIcon />
+                      </ListItemIcon>
+                      <ListItemText primary="Lists" />
                     </ListItemButton>
                   </ListItem>
                   {/* <ListItem disablePadding>

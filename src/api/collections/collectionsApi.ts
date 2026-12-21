@@ -55,6 +55,7 @@ const collectionsApi = mtgcbApi.injectEndpoints({
                     { type: 'Goals', id: `user-${userId}` },
                     'Goals',
                     'Statistics',
+                    'Lists',
                   ]),
                 );
               } else {
@@ -106,6 +107,8 @@ const collectionsApi = mtgcbApi.injectEndpoints({
                 { type: 'Goals', id: `user-${userId}` },
                 'Goals',
                 'Statistics',
+                // A list that reads the collection, or a trade list, counts what was just saved.
+                'Lists',
               ]),
             );
           }

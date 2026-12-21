@@ -16,6 +16,7 @@ jest.mock('@/hooks/usePriceType', () => ({
 jest.mock('@/contexts/DisplaySettingsContext', () => ({
   useCardDisplaySettings: () => ({ locationsIsVisible: false }),
   useCollectionSettings: () => ({ tableLocationsIsVisible: false }),
+  useListDisplaySettings: () => ({ cardListsIsVisible: true, tableListsIsVisible: true }),
 }));
 
 const clickCard = (cardName: string | undefined, userId?: number) => {

@@ -92,6 +92,12 @@ export const selectSelectedLocationId = (state: RootState) =>
     ? state.browse.cardsSearchParams.selectedLocationId
     : state.browse.setsSearchParams.selectedLocationId;
 
+// List filter
+export const selectSelectedListId = (state: RootState) =>
+  state.browse.viewContentType === 'cards'
+    ? state.browse.cardsSearchParams.selectedListId
+    : state.browse.setsSearchParams.selectedListId;
+
 export const selectIncludeChildLocations = (state: RootState) =>
   state.browse.viewContentType === 'cards'
     ? (state.browse.cardsSearchParams.includeChildLocations ?? false)

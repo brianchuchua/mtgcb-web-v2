@@ -4,9 +4,11 @@ import {
   Box,
   Button,
   Collapse,
+  Divider,
   FormControl,
   FormControlLabel,
   IconButton,
+  ListItemIcon,
   MenuItem,
   Paper,
   Radio,
@@ -20,6 +22,7 @@ import { styled } from '@mui/material/styles';
 import React, { useMemo, useState } from 'react';
 import { useGetLocationHierarchyQuery } from '@/api/locations/locationsApi';
 import { LocationHierarchy } from '@/api/locations/types';
+import { NewLocationDialog } from '@/components/locations/NewLocationDialog';
 import {
   COLLECTION_QUANTITY_DELTA_MAX,
   COLLECTION_QUANTITY_DELTA_MIN,
@@ -127,6 +130,8 @@ export interface MassUpdateLocationFormData {
   quantityFoil: number;
 }
 
+const NEW_LOCATION = 'new';
+
 // UI-only type for the form
 type FormMode = 'set' | 'change' | 'remove_all';
 
@@ -154,6 +159,8 @@ const MassUpdateLocationPanel: React.FC<MassUpdateLocationPanelProps> = ({
     quantityReg: 0,
     quantityFoil: 0,
   });
+
+  const [creating, setCreating] = useState(false);
 
   // Fetch available locations
   const { data: locationsResponse, isLoading: isLoadingLocations } = useGetLocationHierarchyQuery();
@@ -205,6 +212,10 @@ const MassUpdateLocationPanel: React.FC<MassUpdateLocationPanelProps> = ({
   };
 
   const handleLocationChange = (event: any) => {
+    if (event.target.value === NEW_LOCATION) {
+      setCreating(true);
+      return;
+    }
     setFormData({ ...formData, locationId: event.target.value });
   };
 
@@ -363,6 +374,7 @@ const MassUpdateLocationPanel: React.FC<MassUpdateLocationPanelProps> = ({
                   onChange={handleLocationChange}
                   displayEmpty
                   disabled={isLoading || isLoadingLocations}
+                  data-testid="mass-update-location-select"
                   sx={{
                     height: '36px',
                     '& .MuiOutlinedInput-notchedOutline': {
@@ -385,6 +397,13 @@ const MassUpdateLocationPanel: React.FC<MassUpdateLocationPanelProps> = ({
                       {location.path}
                     </MenuItem>
                   ))}
+                  <Divider />
+                  <MenuItem value={NEW_LOCATION} data-testid="mass-update-location-new">
+                    <ListItemIcon sx={{ minWidth: 32 }}>
+                      <AddIcon fontSize="small" />
+                    </ListItemIcon>
+                    New Location
+                  </MenuItem>
                 </Select>
               </FormControl>
             </Box>
@@ -625,6 +644,15 @@ const MassUpdateLocationPanel: React.FC<MassUpdateLocationPanelProps> = ({
           </Stack>
         </Stack>
       </StyledPaper>
+      <NewLocationDialog
+        open={creating}
+        locations={locationsResponse?.data || []}
+        onClose={() => setCreating(false)}
+        onCreated={(locationId) => {
+          setCreating(false);
+          setFormData((current) => ({ ...current, locationId }));
+        }}
+      />
     </Collapse>
   );
 };

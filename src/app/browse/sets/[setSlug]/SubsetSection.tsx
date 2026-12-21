@@ -295,7 +295,7 @@ export default React.forwardRef<HTMLDivElement, SubsetSectionProps>(function Sub
             </Box>
           )}
 
-          <Pagination {...browseController.paginationProps} hideContentTypeToggle={true} />
+          <Pagination {...browseController.paginationProps} hideContentTypeToggle={true} printTitle={subset.name} />
 
           {browseController.error ? (
             <ErrorBanner type={browseController.view} />

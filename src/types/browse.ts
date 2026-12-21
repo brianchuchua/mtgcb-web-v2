@@ -153,6 +153,8 @@ export interface BrowseSearchParams {
   showGoals?: ShowGoalsOption;
   selectedLocationId?: number | null;
   includeChildLocations?: boolean;
+  // One of the logged-in user's own lists: only cards on it are shown.
+  selectedListId?: number | null;
   includeBadDataOnly?: boolean;
   isReserved?: boolean;
   /**

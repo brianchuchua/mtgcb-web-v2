@@ -24,6 +24,8 @@ const NON_CRITERIA_PARAMS = new Set([
   'locationId',
   'includeChildLocations',
   'includeLocations',
+  'includeLists',
+  'listId',
 ]);
 
 /**
@@ -47,6 +49,7 @@ export function formatSearchDescription(
   selectedLocationId?: number | null,
   includeChildLocations?: boolean,
   isSetPage?: boolean,
+  selectedListId?: number | null,
 ): string {
   // For sets, we don't use the formatSearchCriteria function
   if (contentType === 'sets') {
@@ -160,6 +163,10 @@ export function formatSearchDescription(
     baseDescription += ' not assigned to any location';
   } else if (selectedLocationId) {
     baseDescription += includeChildLocations ? ' in location (including sublocations)' : ' in location';
+  }
+
+  if (selectedListId) {
+    baseDescription += ' on list';
   }
 
   return baseDescription;

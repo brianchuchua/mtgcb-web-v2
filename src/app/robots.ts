@@ -28,6 +28,7 @@ const DISALLOWED_PATHS = [
   '/collections/', // per-user pages: thousands of them, nothing to index
   '/shared/', // share tokens must never be indexed
   '/goals',
+  '/lists',
   '/locations',
   '/history',
   '/import',

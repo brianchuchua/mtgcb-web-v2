@@ -30,6 +30,7 @@ const schemaToReduxKeyMap: Record<string, string> = {
   completionStatus: 'completionStatus',
   selectedGoalId: 'selectedGoalId',
   selectedLocationId: 'selectedLocationId',
+  selectedListId: 'selectedListId',
   isReserved: 'isReserved',
   isFullArt: 'isFullArt',
 };
@@ -101,6 +102,7 @@ const reduxToSchemaKeyMap: Record<string, string | [string, string]> = {
   completionStatus: 'completionStatus',
   selectedGoalId: 'selectedGoalId',
   selectedLocationId: 'selectedLocationId',
+  selectedListId: 'selectedListId',
   isReserved: 'isReserved',
   isFullArt: 'isFullArt',
 };

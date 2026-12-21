@@ -45,6 +45,7 @@ import { CardsProps } from '@/features/browse/types/browseController';
 import { CardGrid, CardTable, ErrorBanner, PrivacyErrorBanner } from '@/features/browse/views';
 import InfoBanner from '@/features/browse/views/InfoBanner';
 import { useCollectionBrowseController } from '@/features/collections/useCollectionBrowseController';
+import { MassAddToListMenuItem, MassAddToListPanel } from '@/features/lists/components/MassAddToListPanel';
 import { useAuth } from '@/hooks/useAuth';
 import { useCardSearchParams } from '@/hooks/useBrowseSearchParams';
 import { useConfettiBurst, useGoalCompletionTrigger, useSetCompletionTrigger } from '@/hooks/useConfetti';
@@ -337,6 +338,9 @@ export const CollectionSetClient: React.FC<CollectionSetClientProps> = ({ userId
     }
     return [];
   }, [browseController.view, browseController.cardsProps]);
+
+  // Mass add to a list
+  const [isMassListOpen, setIsMassListOpen] = useState(false);
 
   // Mass Update Location handlers
   const handleMassUpdateLocationToggle = useCallback(() => {
@@ -833,6 +837,7 @@ export const CollectionSetClient: React.FC<CollectionSetClientProps> = ({ userId
         onSubsetSelect={handleSubsetSelect}
         parentSet={parentSet}
         currentPath={pathname}
+        printTitle={set?.name}
         userId={String(userId)}
         goalId={selectedGoalId ? String(selectedGoalId) : undefined}
         additionalAction={
@@ -883,13 +888,21 @@ export const CollectionSetClient: React.FC<CollectionSetClientProps> = ({ userId
                       </ListItemIcon>
                       <ListItemText>Mass Update</ListItemText>
                     </MenuItem>
-                    {hasLocations && ownedVisibleCardIds.length > 0 && (
+                    {ownedVisibleCardIds.length > 0 && (
                       <MenuItem onClick={handleMassUpdateLocationToggle}>
                         <ListItemIcon>
                           <LocationOn fontSize="small" />
                         </ListItemIcon>
                         <ListItemText>Locations</ListItemText>
                       </MenuItem>
+                    )}
+                    {visibleCardIds.length > 0 && (
+                      <MassAddToListMenuItem
+                        onClick={() => {
+                          setIsMassListOpen((open) => !open);
+                          setMenuAnchorEl(null);
+                        }}
+                      />
                     )}
                   </Menu>
                 </>
@@ -942,6 +955,15 @@ export const CollectionSetClient: React.FC<CollectionSetClientProps> = ({ userId
           onCancel={handleMassUpdateLocationCancel}
           isLoading={isMassUpdateLocationLoading}
           cardCount={ownedVisibleCardIds.length}
+        />
+      )}
+
+      {isOwnCollection && browseController.view === 'cards' && (
+        <MassAddToListPanel
+          isOpen={isMassListOpen && visibleCardIds.length > 0}
+          spaceAbove={(selectedGoalId ? isMassEntryOpen : isMassUpdateOpen) || isMassUpdateLocationOpen}
+          cardIds={visibleCardIds}
+          onClose={() => setIsMassListOpen(false)}
         />
       )}
 

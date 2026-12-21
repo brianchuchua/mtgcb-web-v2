@@ -12,6 +12,7 @@ describe('filterCollectionParams', () => {
       name: 'Bolt',
       selectedGoalId: 1,
       selectedLocationId: 2,
+      selectedListId: 3,
       quantityAll: { AND: ['>=1'] },
       quantityFoil: { AND: ['>=1'] },
       quantityReg: { AND: ['>=1'] },
@@ -29,6 +30,7 @@ describe('filterCollectionParams', () => {
       name: 'Zendikar',
       selectedGoalId: 1,
       selectedLocationId: 2,
+      selectedListId: 3,
       completionStatus: { include: ['complete'] },
       quantityAll: 'kept for sets',
     };

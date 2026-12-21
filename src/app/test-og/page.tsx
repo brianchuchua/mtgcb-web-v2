@@ -9,6 +9,7 @@ export default function TestOGPage() {
   const [setSlug, setSetSlug] = useState('');
   const [cardId, setCardId] = useState('');
   const [goalId, setGoalId] = useState('');
+  const [listId, setListId] = useState('');
   const [previewType, setPreviewType] = useState('collection');
   const [imageUrl, setImageUrl] = useState('');
 
@@ -40,6 +41,16 @@ export default function TestOGPage() {
         params.set('cardId', cardId);
         url = `/api/og/card?${params.toString()}`;
         break;
+      case 'list': {
+        // A list has its own share token: with one, the list id is not needed.
+        if (!listId && !shareToken) {
+          alert('Please enter a list ID, or a list share token');
+          return;
+        }
+        const listParams = new URLSearchParams(shareToken ? { token: shareToken } : { listId });
+        url = `/api/og/list?${listParams.toString()}`;
+        break;
+      }
       case 'goal':
         if (!goalId) {
           alert('Please enter a goal ID');
@@ -72,6 +83,7 @@ export default function TestOGPage() {
               <MenuItem value="set">Set</MenuItem>
               <MenuItem value="card">Card</MenuItem>
               <MenuItem value="goal">Goal</MenuItem>
+              <MenuItem value="list">List</MenuItem>
             </Select>
           </FormControl>
 
@@ -97,6 +109,16 @@ export default function TestOGPage() {
               label="Card ID"
               value={cardId}
               onChange={(e) => setCardId(e.target.value)}
+              size="small"
+              sx={{ minWidth: 150 }}
+            />
+          )}
+
+          {previewType === 'list' && (
+            <TextField
+              label="List ID"
+              value={listId}
+              onChange={(e) => setListId(e.target.value)}
               size="small"
               sx={{ minWidth: 150 }}
             />
@@ -185,6 +207,7 @@ export default function TestOGPage() {
               {previewType === 'set' && `Set Page: /collections/${userId}/${setSlug}`}
               {previewType === 'card' && `Card Page: /collections/${userId}/cards/[cardSlug]/${cardId}`}
               {previewType === 'goal' && `Goal Page: /collections/${userId}?goalId=${goalId}`}
+              {previewType === 'list' && (shareToken ? `List Page: /lists/shared/${shareToken}` : `List Page: /lists/${listId}`)}
             </Typography>
           </Box>
         </Paper>

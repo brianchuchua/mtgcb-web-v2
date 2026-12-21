@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, Card, CardContent, Chip, Skeleton, Typography } from '@mui/material';
+import { Box, Card, CardContent, Skeleton, Typography } from '@mui/material';
 import CachedIcon from '@mui/icons-material/Cached';
 import { styled } from '@mui/material/styles';
 import Link from 'next/link';
@@ -12,7 +12,10 @@ import CardLocationPills from './CardLocationPills';
 import CardPrice from './CardPrice';
 import { EditableCardQuantity } from './EditableCardQuantity';
 import { GoalStatusDisplay } from './GoalStatusDisplay';
+import type { CardListMembership } from '@/api/lists/types';
 import { DeprecatedUpdateIndicator } from '@/components/collections/DeprecatedUpdateIndicator';
+import { CardListsControl } from '@/features/lists/components/CardListsControl';
+import { useListsDisplay } from '@/features/lists/useListsDisplay';
 import { PriceType } from '@/types/pricing';
 import { generateTCGPlayerLink } from '@/utils/affiliateLinkBuilder';
 import { getCollectionSetUrl } from '@/utils/collectionUrls';
@@ -98,6 +101,9 @@ export interface CardItemProps {
     quantityReg: number;
     quantityFoil: number;
   }[];
+  // The logged-in user's lists this card is on, most recently added first. Undefined when the
+  // search did not ask for them.
+  lists?: CardListMembership[];
   display?: {
     nameIsVisible?: boolean;
     setIsVisible?: boolean;
@@ -133,10 +139,25 @@ export interface CardItemProps {
    */
   backScryfallId?: string | null;
   /**
+   * The printing whose picture is shown, when it is not this card's own. A list's "any printing"
+   * card shows its cheapest printing, the one its price and Buy button mean.
+   */
+  imageId?: string;
+  /**
    * True for the placeholder rows a controller renders while the cards query is in flight.
    * These carry a synthetic id, so there is no image to request for them.
    */
   isLoadingSkeleton?: boolean;
+  /**
+   * Shown in place of the set name and collector number. A list uses it for a card that stands
+   * for any printing, where naming one set would be wrong.
+   */
+  setLabel?: string;
+  /**
+   * Shown at the bottom of the tile in place of the locations and "Add to..." row. A list page
+   * puts the card's place on that list here.
+   */
+  footer?: React.ReactNode;
 }
 
 /**
@@ -144,6 +165,7 @@ export interface CardItemProps {
  */
 const CardItemComponent = ({
   id,
+  imageId,
   name,
   setCode,
   setName,
@@ -180,6 +202,7 @@ const CardItemComponent = ({
   goalMetByOtherSets,
   goalContributingVersions,
   locations,
+  lists,
   display = {
     nameIsVisible: true,
     setIsVisible: true,
@@ -201,6 +224,8 @@ const CardItemComponent = ({
   deprecated = false,
   backScryfallId,
   isLoadingSkeleton = false,
+  setLabel,
+  footer,
 }: CardItemProps) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -216,23 +241,25 @@ const CardItemComponent = ({
   const buyMenuOpen = Boolean(buyMenuAnchorEl);
   const imageRef = useRef<HTMLImageElement>(null);
   const pathname = usePathname();
+  const { isLoggedIn, showListPills, showAddTo } = useListsDisplay();
 
   // Both image URLs are derived from `id`, and React reuses this component when a grid row
   // is handed a different card (a placeholder row swapped for the real one, a page change).
   // Without this the previous card's loaded/errored state latches onto the new image and it
   // never appears. Guarded on the id actually changing so a mount doesn't clobber a load
   // event that already fired.
-  const renderedIdRef = useRef(id);
+  const pictureId = imageId ?? id;
+  const renderedIdRef = useRef(pictureId);
   useEffect(() => {
-    if (renderedIdRef.current === id) return;
-    renderedIdRef.current = id;
+    if (renderedIdRef.current === pictureId) return;
+    renderedIdRef.current = pictureId;
     setImageLoaded(false);
     setImageError(false);
     setIsFlipped(false);
     setBackRequested(false);
     setBackImageLoaded(false);
     setBackImageError(false);
-  }, [id]);
+  }, [pictureId]);
   // Buy-menu mode is mutually exclusive with imageLinksToTCGPlayer; the latter wins to
   // preserve the legacy direct-link behavior for callers that still want it.
   const buyMenuActive = imageOpensBuyMenu && !imageLinksToTCGPlayer;
@@ -259,8 +286,7 @@ const CardItemComponent = ({
         prices.foil.high != null),
   );
 
-  const handleAddLocation = (event: React.MouseEvent) => {
-    event.stopPropagation();
+  const handleAddLocation = () => {
     if (quantityReg || quantityFoil) {
       setLocationDialogOpen(true);
     }
@@ -274,6 +300,12 @@ const CardItemComponent = ({
     goalProgressIsVisible = false,
     locationsIsVisible = true,
   } = display;
+
+  const hasLocationPills = quantityIsVisible && locationsIsVisible && Boolean(locations && locations.length > 0);
+  // The Location item of the "Add to..." menu shows on your own collection, with or without a
+  // location made: the dialog can make one (Brian, 2026-12-18, to mirror lists).
+  const canAddLocation = isOwnCollection && quantityIsVisible && locationsIsVisible;
+  const hasListPills = showListPills && Boolean(lists && lists.length > 0);
 
   // A goal's missing cards are faded. Hover (desktop) or a long-press (touch) shows them at full brightness.
   const isFaded = goalProgressIsVisible && goalFullyMet === false;
@@ -313,10 +345,10 @@ const CardItemComponent = ({
 
   // Get image URL with cache busting
   const getImageUrl = () => {
-    return `https://r2.mtgcollectionbuilder.com/cards/images/normal/${id}.jpg?v=${process.env.NEXT_PUBLIC_IMAGE_CACHE_DATE || '20241220'}`;
+    return `https://r2.mtgcollectionbuilder.com/cards/images/normal/${pictureId}.jpg?v=${process.env.NEXT_PUBLIC_IMAGE_CACHE_DATE || '20241220'}`;
   };
   const getBackImageUrl = () => {
-    return `https://r2.mtgcollectionbuilder.com/cards/images/normal/${id}b.jpg?v=${process.env.NEXT_PUBLIC_IMAGE_CACHE_DATE || '20241220'}`;
+    return `https://r2.mtgcollectionbuilder.com/cards/images/normal/${pictureId}b.jpg?v=${process.env.NEXT_PUBLIC_IMAGE_CACHE_DATE || '20241220'}`;
   };
 
   const handleFlipCard = (event: React.MouseEvent) => {
@@ -629,7 +661,7 @@ const CardItemComponent = ({
         )}
       </CardImageContainer>
 
-      {(nameIsVisible || setIsVisible || priceIsVisible || quantityIsVisible || goalProgressIsVisible) && (
+      {(nameIsVisible || setIsVisible || priceIsVisible || quantityIsVisible || goalProgressIsVisible || footer) && (
         <CardContent
           sx={{
             p: 1,
@@ -771,7 +803,9 @@ const CardItemComponent = ({
                 },
               }}
             >
-              {setName && setSlug ? (
+              {setLabel ? (
+                setLabel
+              ) : setName && setSlug ? (
                 <Link
                   href={isCollectionView && userId ? getCollectionSetUrl(parseInt(userId), setSlug, goalId) : `/browse/sets/${setSlug}`}
                   style={{
@@ -795,8 +829,8 @@ const CardItemComponent = ({
                 </Link>
               ) : (
                 setName || 'Unknown Set'
-              )}{' '}
-              #{collectorNumber || '??'}
+              )}
+              {!setLabel && ` #${collectorNumber || '??'}`}
             </Typography>
           )}
 
@@ -819,9 +853,14 @@ const CardItemComponent = ({
             </Box>
           )}
 
-          {quantityIsVisible && locationsIsVisible && (
-            <Box sx={{ mt: 1 }}>
-              {locations && locations.length > 0 ? (
+          {footer}
+
+          {!footer && !isLoadingSkeleton && (hasLocationPills || hasListPills || showAddTo) && (
+            <Box
+              data-testid="card-add-to-row"
+              sx={{ mt: 1, display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center' }}
+            >
+              {hasLocationPills && (
                 <CardLocationPills
                   cardId={parseInt(id)}
                   cardName={name}
@@ -832,29 +871,21 @@ const CardItemComponent = ({
                   canBeNonFoil={canBeNonFoil}
                   locations={locations}
                   align="center"
-                  onAddLocation={isOwnCollection ? handleAddLocation : undefined}
                   isOwnCollection={isOwnCollection}
+                  inline
                 />
-              ) : (
-                isOwnCollection && (quantityReg || quantityFoil) && hasLocations ? (
-                  <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-                    <Chip
-                      label="Add card to location"
-                      onClick={handleAddLocation}
-                      size="small"
-                      sx={{
-                        cursor: 'pointer',
-                        color: 'text.secondary',
-                        borderColor: 'divider',
-                        '&:hover': {
-                          backgroundColor: 'action.hover',
-                          borderColor: 'text.secondary',
-                        },
-                      }}
-                      variant="outlined"
-                    />
-                  </Box>
-                ) : null
+              )}
+              {isLoggedIn && (
+                <CardListsControl
+                  card={{ id: parseInt(id), name, setName, collectorNumber, canBeFoil, canBeNonFoil }}
+                  lists={lists}
+                  showPills={showListPills}
+                  showAdd={showAddTo}
+                  addLabel="Add to..."
+                  hasOtherPills={hasLocationPills}
+                  onAddLocation={canAddLocation ? handleAddLocation : undefined}
+                  locationDisabled={!quantityReg && !quantityFoil}
+                />
               )}
             </Box>
           )}
@@ -903,15 +934,21 @@ const CardItem = React.memo(CardItemComponent, (prevProps, nextProps) => {
   const locationsEqual =
     !prevProps.display?.locationsIsVisible ||
     JSON.stringify(prevProps.locations) === JSON.stringify(nextProps.locations);
+  const listsEqual = JSON.stringify(prevProps.lists) === JSON.stringify(nextProps.lists);
 
   return (
     prevProps.id === nextProps.id &&
+    prevProps.imageId === nextProps.imageId &&
     prevProps.name === nextProps.name &&
     prevProps.quantityReg === nextProps.quantityReg &&
     prevProps.quantityFoil === nextProps.quantityFoil &&
     prevProps.isOwnCollection === nextProps.isOwnCollection &&
     prevProps.priceType === nextProps.priceType &&
     locationsEqual &&
+    listsEqual &&
+    prevProps.hasLocations === nextProps.hasLocations &&
+    prevProps.setLabel === nextProps.setLabel &&
+    prevProps.footer === nextProps.footer &&
     // Deep compare display settings
     prevProps.display?.nameIsVisible === nextProps.display?.nameIsVisible &&
     prevProps.display?.setIsVisible === nextProps.display?.setIsVisible &&

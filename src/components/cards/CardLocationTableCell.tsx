@@ -60,10 +60,10 @@ export const CardLocationTableCell: React.FC<CardLocationTableCellProps> = ({
           isOwnCollection={isOwnCollection}
         />
       ) : (
-        isOwnCollection && hasLocations && (totalQuantityReg || totalQuantityFoil) ? (
+        isOwnCollection && (totalQuantityReg || totalQuantityFoil) ? (
           <Box sx={{ display: 'flex', justifyContent: 'center' }}>
             <Chip
-              label="Add Card to Location"
+              label="Add to location"
               onClick={handleAddLocation}
               size="small"
               sx={{

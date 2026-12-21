@@ -135,6 +135,8 @@ export interface QuantitySelectorProps {
   error?: boolean;
   helperText?: string;
   label?: string;
+  // Drawn after the label's words: a spinner while saving, a check once saved.
+  labelAdornment?: React.ReactNode;
   tooltip?: string;
   size?: 'small' | 'medium';
   // Keeps "-" usable on a disabled field, so copies already held in a finish the card
@@ -152,6 +154,7 @@ export const QuantitySelector: React.FC<QuantitySelectorProps> = ({
   error = false,
   helperText,
   label,
+  labelAdornment,
   tooltip,
   size = 'medium',
   canDecrementWhileDisabled = false,
@@ -248,7 +251,16 @@ export const QuantitySelector: React.FC<QuantitySelectorProps> = ({
           disabled={disabled}
           error={error}
           size={size}
-          label={label}
+          label={
+            labelAdornment ? (
+              <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}>
+                {label}
+                {labelAdornment}
+              </Box>
+            ) : (
+              label
+            )
+          }
           InputLabelProps={{ shrink: true }}
           variant="outlined"
           inputProps={{
@@ -316,6 +328,10 @@ export interface DualQuantitySelectorProps {
     regular?: string;
     foil?: string;
   };
+  labelAdornments?: {
+    regular?: React.ReactNode;
+    foil?: React.ReactNode;
+  };
   overrideNonFoil?: boolean;
   overrideFoil?: boolean;
   onOverrideNonFoil?: () => void;
@@ -342,6 +358,7 @@ export const DualQuantitySelector: React.FC<DualQuantitySelectorProps> = ({
     regular: 'Regular',
     foil: 'Foils',
   },
+  labelAdornments,
   overrideNonFoil = false,
   overrideFoil = false,
   onOverrideNonFoil,
@@ -406,8 +423,13 @@ export const DualQuantitySelector: React.FC<DualQuantitySelectorProps> = ({
                 : regularHelperText
             }
             label={labels.regular}
+            labelAdornment={labelAdornments?.regular}
             canDecrementWhileDisabled
-            tooltip={!canBeNonFoil && !overrideNonFoil ? 'This card can only be foil. (Click to override.)' : undefined}
+            tooltip={
+              !canBeNonFoil && !overrideNonFoil
+                ? `This card can only be foil.${onOverrideNonFoil ? ' (Click to override.)' : ''}`
+                : undefined
+            }
             size={size}
           />
           {isRegularDisabled && onOverrideNonFoil && (
@@ -443,8 +465,13 @@ export const DualQuantitySelector: React.FC<DualQuantitySelectorProps> = ({
                 : foilHelperText
             }
             label={labels.foil}
+            labelAdornment={labelAdornments?.foil}
             canDecrementWhileDisabled
-            tooltip={!canBeFoil && !overrideFoil ? 'This card cannot be foil. (Click to override.)' : undefined}
+            tooltip={
+              !canBeFoil && !overrideFoil
+                ? `This card cannot be foil.${onOverrideFoil ? ' (Click to override.)' : ''}`
+                : undefined
+            }
             size={size}
           />
           {isFoilDisabled && onOverrideFoil && (

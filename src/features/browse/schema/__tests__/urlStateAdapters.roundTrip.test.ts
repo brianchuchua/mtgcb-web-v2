@@ -238,6 +238,13 @@ describe('urlStateAdapters — goal and location', () => {
     expect(parse('goalId=abc', 'cards').selectedGoalId).toBeNaN();
   });
 
+  it('writes and reads listId in cards mode only', () => {
+    expect(asObject(toParams({ selectedListId: 12 }, 'cards'))).toEqual({ listId: '12' });
+    expect(parse('listId=12', 'cards')).toEqual({ selectedListId: 12 });
+    expect(asObject(toParams({ selectedListId: 12 }, 'sets'))).toEqual({});
+    expect(parse('listId=12', 'sets')).toEqual({});
+  });
+
   it('writes and reads locationId in cards mode only', () => {
     expect(asObject(toParams({ selectedLocationId: 7 }, 'cards'))).toEqual({ locationId: '7' });
     expect(parse('locationId=7', 'cards')).toEqual({ selectedLocationId: 7 });

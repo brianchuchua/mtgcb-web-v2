@@ -1,3 +1,4 @@
+import AddIcon from '@mui/icons-material/Add';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import InventoryIcon from '@mui/icons-material/Inventory';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
@@ -11,11 +12,13 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   FormControl,
   IconButton,
   InputLabel,
   LinearProgress,
   Link,
+  ListItemIcon,
   MenuItem,
   Popover,
   Select,
@@ -33,9 +36,12 @@ import {
 } from '@/api/collections/collectionsApi';
 import { useGetLocationsQuery, useGetLocationHierarchyQuery } from '@/api/locations/locationsApi';
 import { LocationHierarchy } from '@/api/locations/types';
+import { NewLocationDialog } from '@/components/locations/NewLocationDialog';
 import { DualQuantitySelector } from '@/components/shared/QuantitySelector';
 import { Notice, noticeActionSx } from '@/components/ui/Notice';
 import { COLLECTION_QUANTITY_MAX } from '@/utils/validationLimits';
+
+const NEW_LOCATION = 'new';
 
 interface AddCardLocationsDialogProps {
   open: boolean;
@@ -68,6 +74,7 @@ export default function AddCardLocationsDialog({
   const [infoAnchorEl, setInfoAnchorEl] = useState<HTMLElement | null>(null);
   const [overrideNonFoil, setOverrideNonFoil] = useState(false);
   const [overrideFoil, setOverrideFoil] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   // Helper function to render location options with indentation
   const renderLocationOptions = (locs: LocationHierarchy[], depth = 0): React.ReactNode[] => {
@@ -229,7 +236,13 @@ export default function AddCardLocationsDialog({
               <Notice
                 kind="note"
                 action={
-                  <Button component={NextLink} href="/locations" size="small" color="primary" sx={noticeActionSx}>
+                  <Button
+                    size="small"
+                    color="primary"
+                    sx={noticeActionSx}
+                    onClick={() => setCreating(true)}
+                    data-testid="add-location-create"
+                  >
                     Create location
                   </Button>
                 }
@@ -254,9 +267,23 @@ export default function AddCardLocationsDialog({
                     <Select
                       value={selectedLocationId}
                       label="Select Location"
-                      onChange={(e) => setSelectedLocationId(e.target.value as number | '')}
+                      onChange={(e) => {
+                        if (e.target.value === NEW_LOCATION) {
+                          setCreating(true);
+                          return;
+                        }
+                        setSelectedLocationId(e.target.value as number | '');
+                      }}
+                      data-testid="add-location-select"
                     >
                       {renderLocationOptions(locations)}
+                      <Divider />
+                      <MenuItem value={NEW_LOCATION} data-testid="add-location-new">
+                        <ListItemIcon sx={{ minWidth: 32 }}>
+                          <AddIcon fontSize="small" />
+                        </ListItemIcon>
+                        New Location
+                      </MenuItem>
                     </Select>
                   </FormControl>
                 </Box>
@@ -377,6 +404,16 @@ export default function AddCardLocationsDialog({
           {isUpdating ? 'Update' : 'Add'}
         </Button>
       </DialogActions>
+
+      <NewLocationDialog
+        open={creating}
+        locations={locations}
+        onClose={() => setCreating(false)}
+        onCreated={(locationId) => {
+          setCreating(false);
+          setSelectedLocationId(locationId);
+        }}
+      />
 
       <Popover
         open={Boolean(infoAnchorEl)}

@@ -53,6 +53,7 @@ export {
   clearSelectedGoal,
   setShowGoals,
   setSelectedLocationId,
+  setSelectedListId,
   setIncludeChildLocations,
   clearSelectedLocation,
 } from './browseSlice';
@@ -106,6 +107,7 @@ export {
   selectSelectedGoalId,
   selectShowGoals,
   selectSelectedLocationId,
+  selectSelectedListId,
   selectIncludeChildLocations,
 } from './selectors';
 

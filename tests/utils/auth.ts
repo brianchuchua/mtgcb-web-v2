@@ -1,4 +1,7 @@
 import type { APIRequestContext, BrowserContext } from '@playwright/test';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 
 /**
  * Injects a valid JWT for local test user 1337 (username "Manath") into the
@@ -21,6 +24,41 @@ export const LOCAL_TEST_USERNAME = 'Manath';
 
 const COOKIE_NAME = 'MTGCB_AuthToken';
 const COOKIE_DOMAIN = 'local.mtgcb.com';
+
+// A second local account, for tests where one logged-in user looks at another's things. It is
+// user 64593 ("TestAccount67") in Brian's local database. Its token comes from
+// E2E_TEST_JWT_64593 when set; otherwise it is signed here with the local API's own JWT_SECRET,
+// read from the API repo beside this one. Tests skip when neither is there.
+export const SECOND_LOCAL_USER_ID = 64593;
+
+let secondJwt: string | null | undefined;
+export function getSecondLocalJwt(): string | undefined {
+  if (secondJwt !== undefined) return secondJwt ?? undefined;
+  secondJwt = process.env.E2E_TEST_JWT_64593 ?? signLocalJwt(SECOND_LOCAL_USER_ID);
+  return secondJwt ?? undefined;
+}
+
+function signLocalJwt(userId: number): string | null {
+  try {
+    const envPath = process.env.MTGCB_API_ENV ?? path.join(process.cwd(), '..', 'mtgcb-api-v3', '.env');
+    const secret = /^JWT_SECRET=(.*)$/m.exec(fs.readFileSync(envPath, 'utf8'))?.[1]?.trim().replace(/^["']|["']$/g, '');
+    if (!secret) return null;
+    const now = Math.floor(Date.now() / 1000);
+    const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ userId, iat: now, exp: now + 2 * 60 * 60 })}`;
+    return `${body}.${crypto.createHmac('sha256', secret).update(body).digest('base64url')}`;
+  } catch {
+    return null;
+  }
+}
+
+export async function authenticateAsSecondLocalUser(context: BrowserContext): Promise<void> {
+  const jwt = getSecondLocalJwt();
+  if (!jwt) throw new Error('No token for the second local user. Set E2E_TEST_JWT_64593.');
+  await context.addCookies([
+    { name: COOKIE_NAME, value: jwt, domain: COOKIE_DOMAIN, path: '/', httpOnly: true, secure: false, sameSite: 'Lax' },
+  ]);
+}
 
 export function getLocalTestJwt(): string | undefined {
   return process.env.E2E_TEST_JWT_1337;

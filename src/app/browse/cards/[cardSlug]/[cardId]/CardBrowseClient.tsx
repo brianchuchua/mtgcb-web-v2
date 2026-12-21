@@ -16,6 +16,8 @@ import {
 } from '@/components/cards/CardDetails';
 import { CardImageDisplay } from '@/components/cards/CardImageDisplay';
 import Breadcrumbs from '@/components/ui/breadcrumbs';
+import { CardListsControl } from '@/features/lists/components/CardListsControl';
+import { useIncludeLists, useListsDisplay } from '@/features/lists/useListsDisplay';
 import { useAuth } from '@/hooks/useAuth';
 import { usePriceType } from '@/hooks/usePriceType';
 import { extractBaseName } from '@/utils/cards/extractBaseName';
@@ -105,6 +107,8 @@ export default function CardBrowseClient({ cardId, cardSlug }: CardBrowseClientP
   const priceType = usePriceType();
   const [otherPrintingsPage, setOtherPrintingsPage] = useState(0);
   const printingsPerPage = 20;
+  const includeLists = useIncludeLists();
+  const { isLoggedIn, showListPills } = useListsDisplay();
 
   const {
     data: cardsData,
@@ -116,6 +120,7 @@ export default function CardBrowseClient({ cardId, cardSlug }: CardBrowseClientP
       limit: 1,
       offset: 0,
       select: selectFields as string[],
+      ...(includeLists && { includeLists: true }),
     },
     {
       skip: !cardId,
@@ -269,6 +274,27 @@ export default function CardBrowseClient({ cardId, cardSlug }: CardBrowseClientP
             journeysEndFoilUrl={card?.journeysEndFoilUrl}
             maxWidth={{ xs: 400, sm: 500, md: 600 }}
           />
+
+          {isLoggedIn && card && (
+            <Box
+              data-testid="card-add-to-row"
+              sx={{ mt: 1.5, display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center' }}
+            >
+              <CardListsControl
+                card={{
+                  id: parseInt(cardId),
+                  name: card.name,
+                  setName: card.setName,
+                  collectorNumber: card.collectorNumber,
+                  canBeFoil: card.canBeFoil,
+                  canBeNonFoil: card.canBeNonFoil,
+                }}
+                lists={card.lists}
+                showPills={showListPills}
+                addLabel="Add to list"
+              />
+            </Box>
+          )}
 
           {/* View in Collection Button */}
           {isAuthenticated && (
