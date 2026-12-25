@@ -1,4 +1,5 @@
 import { cheapestPrinting, printingName, printingPrice } from '@/features/lists/printings';
+import { formatMoneyIn } from '@/utils/money';
 
 describe('printingName', () => {
   it('names a printing by its set and number', () => {
@@ -52,5 +53,11 @@ describe('printingPrice', () => {
     expect(printingPrice({ priceReg: 0.22, priceFoil: 3 })).toBe('$0.22');
     expect(printingPrice({ priceReg: null, priceFoil: 12.5 })).toBe('$12.50 foil');
     expect(printingPrice({ priceReg: null, priceFoil: null })).toBeNull();
+  });
+
+  it('uses the formatter it is handed', () => {
+    const euros = (usd: number) => formatMoneyIn(usd * 0.5, 'EUR');
+    expect(printingPrice({ priceReg: 10, priceFoil: 3 }, euros)).toBe('€5.00');
+    expect(printingPrice({ priceReg: null, priceFoil: 3 }, euros)).toBe('€1.50 foil');
   });
 });

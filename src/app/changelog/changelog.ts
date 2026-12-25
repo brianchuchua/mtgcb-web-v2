@@ -15,6 +15,15 @@ interface ChangelogData {
 const changelogData: ChangelogData = {
   releases: [
     {
+      date: '2026-12-24',
+      version: '1.45.0',
+      changes: [
+        'Added a currency selector. You can now view prices in 30 currencies, converted from US dollars with an exchange rate that updates daily. Change it on your account page or in the settings menu. Note that current vendors still only sell cards in USD, and that prices may vary in your region. Adding support for Cardmarket is on my radar. :)',
+        'Price filters and goal price rules can be entered in your currently selected currency.',
+      ],
+      type: 'feature',
+    },
+    {
       date: '2026-12-20',
       version: '1.44.0',
       changes: [

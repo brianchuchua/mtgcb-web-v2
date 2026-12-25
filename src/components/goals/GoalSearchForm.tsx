@@ -51,6 +51,16 @@ import {
 } from '@/features/browse/treatmentLabels';
 import { ColorFilter, ColorMatchType } from '@/types/browse';
 import { SEARCH_TEXT_MAX_LENGTH } from '@/utils/validationLimits';
+import { priceAmountsNote } from '@/features/currency/currencyText';
+import {
+  conditionsPriceCurrency,
+  currencyForAmounts,
+  hasPriceCondition,
+  isPriceAttribute,
+  shouldNameCurrency,
+} from '@/features/currency/priceFilterCurrency';
+import { useShownCurrency } from '@/hooks/useMoney';
+import { BASE_CURRENCY } from '@/utils/money';
 
 interface GoalSearchFormProps {
   searchConditions: Omit<CardApiParams, 'limit' | 'offset' | 'sortBy' | 'sortDirection'>;
@@ -184,6 +194,9 @@ export function GoalSearchForm({
 
   // Stat conditions
   const [statConditions, setStatConditions] = useState<StatCondition[]>([]);
+  // A goal's price rules keep the currency they were typed in. Null while there are none.
+  const shownCurrency = useShownCurrency();
+  const [ruleCurrency, setRuleCurrency] = useState<string | null>(null);
 
   // Card filter state
   const [cardFilter, setCardFilter] = useState<CardFilter>({ include: [], exclude: [] });
@@ -588,6 +601,11 @@ export function GoalSearchForm({
         }
       });
       setStatConditions(conditions);
+      setRuleCurrency(
+        conditions.some((condition) => isPriceAttribute(condition.attribute))
+          ? conditionsPriceCurrency(searchConditions as Record<string, unknown>)
+          : null,
+      );
     }
   }, [isInitialized, searchConditions]);
 
@@ -817,6 +835,11 @@ export function GoalSearchForm({
       conditions[attribute] = { AND: conditionValues };
     });
 
+    const amountCurrency = currencyForAmounts(ruleCurrency, hasPriceCondition(conditions), shownCurrency);
+    if (amountCurrency && amountCurrency !== BASE_CURRENCY) {
+      conditions.priceCurrency = amountCurrency;
+    }
+
     // Card IDs
     if (cardFilter.include.length > 0 || cardFilter.exclude.length > 0) {
       conditions.id = {};
@@ -867,6 +890,8 @@ export function GoalSearchForm({
     selectedSetTypes,
     selectedSetCategories,
     statConditions,
+    ruleCurrency,
+    shownCurrency,
     cardFilter,
     isReserved,
     isFullArt,
@@ -1001,18 +1026,26 @@ export function GoalSearchForm({
     }
   }, [cardTreatmentsData]);
 
+  // The first price rule added takes the currency prices are shown in. Removing the last one
+  // lets the next one start over. Rules the goal came with keep theirs.
+  const changeStatConditions = (next: StatCondition[]) => {
+    setStatConditions(next);
+    const hasPriceRule = next.some((condition) => isPriceAttribute(condition.attribute));
+    setRuleCurrency((kept) => currencyForAmounts(kept, hasPriceRule, shownCurrency));
+  };
+
   const handleAddStatCondition = () => {
-    setStatConditions([...statConditions, { attribute: 'convertedManaCost', operator: '=', value: '' }]);
+    changeStatConditions([...statConditions, { attribute: 'convertedManaCost', operator: '=', value: '' }]);
   };
 
   const handleRemoveStatCondition = (index: number) => {
-    setStatConditions(statConditions.filter((_, i) => i !== index));
+    changeStatConditions(statConditions.filter((_, i) => i !== index));
   };
 
   const handleStatConditionChange = (index: number, field: keyof StatCondition, value: string) => {
     const updated = [...statConditions];
     updated[index] = { ...updated[index], [field]: value };
-    setStatConditions(updated);
+    changeStatConditions(updated);
   };
 
   return (
@@ -1492,6 +1525,12 @@ export function GoalSearchForm({
               />
             </Box>
           ))}
+
+          {shouldNameCurrency(ruleCurrency, shownCurrency) && (
+            <Typography variant="caption" color="text.secondary" data-testid="price-amounts-note">
+              {priceAmountsNote(ruleCurrency!)}
+            </Typography>
+          )}
 
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
             <Typography

@@ -47,8 +47,13 @@ const Footer = () => {
             Magic the Gathering and all related properties are copyright Wizards of the Coast. All rights reserved.
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Card prices are estimates provided by affiliates. Absolutely no guarantee is made for any price or
-            collection value estimates or purchase recommendations. See the FAQ for more details.
+            Card prices are estimates provided by affiliates. Currency conversions are estimates provided by a
+            third-party. Absolutely no guarantee is made for any price, currency conversion, collection value estimate or purchase
+            recommendation. See the{' '}
+            <Link component={NextLink} href="/faq" color="inherit">
+              FAQ
+            </Link>{' '}
+            for more details.
           </Typography>
         </FooterContent>
       </Container>

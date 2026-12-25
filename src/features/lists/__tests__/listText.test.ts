@@ -17,6 +17,7 @@ import {
   trackingOptionsFor,
   trackingQuestion,
 } from '@/features/lists/listText';
+import { formatMoneyIn } from '@/utils/money';
 
 describe('list kinds', () => {
   it('has wording for every kind', () => {
@@ -78,6 +79,12 @@ describe('money', () => {
   it('treats a missing value as nothing', () => {
     expect(money(null)).toBe('$0.00');
     expect(money(undefined)).toBe('$0.00');
+  });
+
+  it('uses the formatter it is handed', () => {
+    const euros = (usd: number) => formatMoneyIn(usd * 0.5, 'EUR');
+    expect(money(10, euros)).toBe('€5.00');
+    expect(money(null, euros)).toBe('€0.00');
   });
 });
 
@@ -177,5 +184,11 @@ describe('priceText', () => {
     expect(priceText(null)).toBe('—');
     expect(priceText(undefined)).toBe('—');
     expect(priceText(0)).toBe('—');
+  });
+
+  it('uses the formatter it is handed, and still shows a dash for no price', () => {
+    const euros = (usd: number) => formatMoneyIn(usd * 0.5, 'EUR');
+    expect(priceText(10, euros)).toBe('€5.00');
+    expect(priceText(null, euros)).toBe('—');
   });
 });

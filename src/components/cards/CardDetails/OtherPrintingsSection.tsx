@@ -7,6 +7,7 @@ import NextLink from 'next/link';
 import React from 'react';
 import { CardHoverPreview } from '@/components/cards/CardHoverPreview';
 import SetIcon from '@/components/sets/SetIcon';
+import { useMoney } from '@/hooks/useMoney';
 import { PriceType } from '@/types/pricing';
 import { generateCardSlug } from '@/utils/cards/generateCardSlug';
 import { getCollectionCardUrl } from '@/utils/collectionUrls';
@@ -51,6 +52,7 @@ export const OtherPrintingsSection: React.FC<OtherPrintingsSectionProps> = ({
   isCollectionView = false,
   onPageChange,
 }) => {
+  const money = useMoney();
   const totalPages = Math.ceil(totalCount / itemsPerPage);
 
   // Get price based on user's priceType preference with fallback logic
@@ -317,7 +319,7 @@ export const OtherPrintingsSection: React.FC<OtherPrintingsSectionProps> = ({
                       </Box>
                     )}
                     <Typography variant="body2" sx={{ fontSize: '0.813rem' }}>
-                      {displayPrice ? `$${displayPrice.toFixed(2)}${isFoil ? ' foil' : ''}` : '—'}
+                      {displayPrice ? `${money(displayPrice)}${isFoil ? ' foil' : ''}` : '—'}
                     </Typography>
                   </Box>
                 </Link>

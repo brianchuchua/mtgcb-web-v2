@@ -1,4 +1,5 @@
 import type { ListEntry, ListSettings, ListTracking, ListType, ListVisibility } from '@/api/lists/types';
+import { MoneyFormatter, formatMoney } from '@/utils/money';
 
 // A list is one generic thing. The kind only changes wording, totals, the buy button and sharing.
 export interface ListTypeInfo {
@@ -96,11 +97,13 @@ export const trackHeader = (list: Pick<ListSettings, 'type' | 'tracking'>): stri
 export const doneLabel = (list: Pick<ListSettings, 'type' | 'tracking'>): string =>
   list.tracking === 'collection' ? 'Has it' : LIST_TYPE_INFO[list.type].tick;
 
-export const money = (value: number | null | undefined): string =>
-  `$${(value ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// A component passes the formatter from useMoney(), so it draws again when the currency changes.
+export const money = (value: number | null | undefined, format: MoneyFormatter = formatMoney): string =>
+  format(value ?? 0);
 
 // The price of one card. A card with no price shows a dash, the way the card pages do, not $0.00.
-export const priceText = (value: number | null | undefined): string => (value ? money(value) : '\u2014');
+export const priceText = (value: number | null | undefined, format: MoneyFormatter = formatMoney): string =>
+  value ? format(value) : '\u2014';
 
 export const cardCount = (count: number): string => `${count} ${count === 1 ? 'card' : 'cards'}`;
 

@@ -2,7 +2,8 @@ import type { ListEntry, ListPriceType, ListSettings } from '@/api/lists/types';
 import type { PrintFact } from '@/components/print/PrintSheet';
 import { fallbackPriceType } from '@/features/lists/components/PriceFallbackInfo';
 import { buyLines, entryValue, haveQuantity, isEntryDone, totalQuantity } from '@/features/lists/listMath';
-import { LIST_TYPE_INFO, entryName, finishText, money, printingText, quantityWord, rarityText } from '@/features/lists/listText';
+import { LIST_TYPE_INFO, entryName, finishText, printingText, quantityWord, rarityText } from '@/features/lists/listText';
+import { MoneyFormatter, formatMoney } from '@/utils/money';
 
 // Which cards go on paper: the ones still to get (or still up for trade), or the whole list.
 export type PrintScope = 'left' | 'all';
@@ -145,6 +146,7 @@ export const printFacts = (
   options: Pick<PrintOptions, 'scope' | 'prices'>,
   printedOn: Date,
   priceType?: ListPriceType | null,
+  format: MoneyFormatter = formatMoney,
 ): PrintFact[] => {
   const copies = printCopies(rows);
   const narrowed = options.scope === 'left' && list.type !== 'plain';
@@ -152,7 +154,7 @@ export const printFacts = (
   const priced = options.prices && value > 0;
   return [
     { label: 'Cards', value: narrowed ? `${copies} ${LIST_TYPE_INFO[list.type].left}` : String(copies) },
-    ...(priced ? [{ label: 'Total', value: money(value) }] : []),
+    ...(priced ? [{ label: 'Total', value: format(value) }] : []),
     ...(priced && priceType ? [{ label: 'Price type', value: PRICE_TYPE_LABEL[priceType] }] : []),
     { label: 'Printed', value: printedOn.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) },
   ];

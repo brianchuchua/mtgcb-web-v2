@@ -13,6 +13,7 @@ interface UpdateUserRequest {
   isPublic?: boolean;
   hideCollectionValue?: boolean;
   draftCubeVariant?: 'standard' | 'two-uncommon';
+  currency?: string;
   showAsPatreonSupporter?: boolean;
   patreonCardId?: string | null;
   patreonCardColor?: 'white' | 'blue' | 'black' | 'red' | 'green' | 'gold' | 'colorless' | null;

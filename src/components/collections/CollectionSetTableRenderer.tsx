@@ -9,6 +9,7 @@ import React from 'react';
 import { CollectionProgressBar } from './CollectionProgressBar';
 import { TableColumn } from '@/components/common/VirtualizedTable';
 import SetIcon from '@/components/sets/SetIcon';
+import { useMoney } from '@/hooks/useMoney';
 import { Set } from '@/types/sets';
 import { getCollectionSetUrl } from '@/utils/collectionUrls';
 import { formatReleaseDate } from '@/utils/releaseDate';
@@ -137,6 +138,7 @@ export const useCollectionSetRowRenderer = (
 ) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const money = useMoney();
   const goalId = searchParams?.get('goalId') ? parseInt(searchParams.get('goalId')!) : undefined;
   
   const renderSetRow = (index: number, set: Set) => {
@@ -215,7 +217,7 @@ export const useCollectionSetRowRenderer = (
       cells.push(
         <TableCell key="totalValue" align="right">
           <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-            {set.totalValue !== undefined ? `$${set.totalValue.toFixed(2)}` : 'N/A'}
+            {set.totalValue !== undefined ? money(set.totalValue) : 'N/A'}
           </Typography>
         </TableCell>,
       );
@@ -248,7 +250,7 @@ export const useCollectionSetRowRenderer = (
       cells.push(
         <TableCell key="costToComplete" align="right">
           <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-            {costValue !== undefined ? `$${costValue.toFixed(2)}` : 'N/A'}
+            {costValue !== undefined ? money(costValue) : 'N/A'}
           </Typography>
         </TableCell>,
       );

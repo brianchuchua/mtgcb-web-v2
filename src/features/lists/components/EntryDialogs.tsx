@@ -33,6 +33,7 @@ import {
 } from '@/api/lists/listsApi';
 import type { ListCardPrinting, ListEntry, ListPriceType } from '@/api/lists/types';
 import { cheapestPrinting, printingName, printingPrice } from '@/features/lists/printings';
+import { useMoney } from '@/hooks/useMoney';
 import { getCardImageUrl } from '@/utils/cards/getCardImageUrl';
 import { Notice } from '@/components/ui/Notice';
 import { apiErrorMessage } from '@/features/lists/apiErrorMessage';
@@ -239,6 +240,7 @@ export const EntryQuantityDialog = ({
   onRemove,
   onClose,
 }: EntryQuantityDialogProps) => {
+  const money = useMoney();
   const [setCardOnList, { isLoading: isSetting }] = useSetCardOnListMutation();
   const [changePrinting, { isLoading: isChanging }] = useChangeListCardPrintingMutation();
   // A card pinned to another printing is on the list under that printing's id from then on.
@@ -393,7 +395,7 @@ export const EntryQuantityDialog = ({
             }}
             renderOption={(props, option) => {
               const { key, ...rest } = props as React.HTMLAttributes<HTMLLIElement> & { key: string };
-              const price = option.printing ? printingPrice(option.printing) : cheapest ? printingPrice(cheapest) : null;
+              const price = option.printing ? printingPrice(option.printing, money) : cheapest ? printingPrice(cheapest, money) : null;
               return (
                 <li key={key} {...rest} data-testid={`entry-printing-option-${option.value}`}>
                   <ListItemText

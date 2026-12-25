@@ -8,7 +8,7 @@ import TCGPlayerMassImportButton from '@/components/tcgplayer/TCGPlayerMassImpor
 import { CountType } from '@/components/tcgplayer/useFetchCardsForMassImport';
 import { Set } from '@/types/sets';
 import { generateTCGPlayerSealedProductLink } from '@/utils/affiliateLinkBuilder';
-import { formatPrice } from '@/utils/formatters';
+import { useMoney } from '@/hooks/useMoney';
 
 interface SetPageBuyButtonProps {
   set: Set;
@@ -177,6 +177,7 @@ const CostToCompleteRow: React.FC<CostToCompleteRowProps> = ({
   singleButton = false,
   userId,
 }) => {
+  const money = useMoney();
   return (
     <Box
       sx={{
@@ -198,7 +199,7 @@ const CostToCompleteRow: React.FC<CostToCompleteRowProps> = ({
           {label}:
         </Typography>
         <Typography variant="body2" color="textSecondary">
-          {formatPrice(cost)}
+          {money(cost)}
         </Typography>
       </Box>
       <Box

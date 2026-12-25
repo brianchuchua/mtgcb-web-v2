@@ -33,6 +33,10 @@ const AnswerContent = styled(Box)(({ theme }) => ({
     fontWeight: 600,
     color: theme.palette.primary.main,
   },
+  '& a': {
+    color: theme.palette.primary.main,
+    textDecoration: 'underline',
+  },
 }));
 
 export default function FAQPage() {

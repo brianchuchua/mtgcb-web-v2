@@ -34,6 +34,8 @@ import { HomeStatisticsData } from '@/api/statistics/types';
 import { Notice, noticeActionSx } from '@/components/ui/Notice';
 import { useDisplaySettings } from '@/contexts/DisplaySettingsContext';
 import { useAuth } from '@/hooks/useAuth';
+import { useMoney, useShownCurrency } from '@/hooks/useMoney';
+import { BASE_CURRENCY } from '@/utils/money';
 import { generateCardSlug } from '@/utils/cards/generateCardSlug';
 import pluralize from '@/utils/pluralize';
 
@@ -105,6 +107,7 @@ export default function AuthenticatedHomePageClient() {
 }
 
 const WelcomeSection: React.FC<WelcomeSectionProps> = ({ user, stats, isMobile, isNewUser }) => {
+  const money = useMoney();
   const theme = useTheme();
 
   return (
@@ -123,11 +126,7 @@ const WelcomeSection: React.FC<WelcomeSectionProps> = ({ user, stats, isMobile, 
             <Card sx={{ height: '100%' }}>
               <CardContent sx={{ textAlign: 'center' }}>
                 <Typography variant="h4" fontWeight="bold" color="success.main">
-                  $
-                  {stats.collectionOverview.totalValue.toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
+                  {money(stats.collectionOverview.totalValue)}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                   Collection Value
@@ -223,6 +222,17 @@ const ActionButtonsSection: React.FC<ActionButtonsSectionProps> = ({ router, isM
 };
 
 const StatisticsSection: React.FC<StatisticsSectionProps> = ({ stats, isMobile, theme }) => {
+  const money = useMoney();
+  // The buckets are cut at 1 and 20 US dollars. In another currency the labels give those
+  // limits converted, so they move a little with the rate.
+  const isUsd = useShownCurrency() === BASE_CURRENCY;
+  const bucketLabels = isUsd
+    ? { money: 'Money Cards ($20+)', mid: 'Mid-Range ($1-19)', bulk: 'Bulk Cards (<$1)' }
+    : {
+        money: `Money Cards (${money(20)}+)`,
+        mid: `Mid-Range (${money(1)}-${money(20)})`,
+        bulk: `Bulk Cards (<${money(1)})`,
+      };
   const router = useRouter();
   const { user } = useAuth();
 
@@ -238,24 +248,24 @@ const StatisticsSection: React.FC<StatisticsSectionProps> = ({ stats, isMobile, 
     {
       id: 0,
       value: stats.valueDistribution.moneyCards.totalValue,
-      label: `Money Cards ($20+)`,
+      label: bucketLabels.money,
       color: theme.palette.success.main,
     },
     {
       id: 1,
       value: stats.valueDistribution.midRangeCards.totalValue,
-      label: `Mid-Range ($1-19)`,
+      label: bucketLabels.mid,
       color: theme.palette.warning.main,
     },
     {
       id: 2,
       value: stats.valueDistribution.bulkCards.totalValue,
-      label: `Bulk Cards (<$1)`,
+      label: bucketLabels.bulk,
       color: theme.palette.info.main,
     },
   ].map((item) => ({
     ...item,
-    formattedValue: `$${item.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${((item.value / stats.collectionOverview.totalValue) * 100).toFixed(1)}%)`,
+    formattedValue: `${money(item.value)} (${((item.value / stats.collectionOverview.totalValue) * 100).toFixed(1)}%)`,
   }));
 
   const totalCards =
@@ -267,19 +277,19 @@ const StatisticsSection: React.FC<StatisticsSectionProps> = ({ stats, isMobile, 
     {
       id: 0,
       value: stats.valueDistribution.moneyCards.count,
-      label: `Money Cards ($20+)`,
+      label: bucketLabels.money,
       color: theme.palette.success.main,
     },
     {
       id: 1,
       value: stats.valueDistribution.midRangeCards.count,
-      label: `Mid-Range ($1-19)`,
+      label: bucketLabels.mid,
       color: theme.palette.warning.main,
     },
     {
       id: 2,
       value: stats.valueDistribution.bulkCards.count,
-      label: `Bulk Cards (<$1)`,
+      label: bucketLabels.bulk,
       color: theme.palette.info.main,
     },
   ].map((item) => ({
@@ -344,11 +354,7 @@ const StatisticsSection: React.FC<StatisticsSectionProps> = ({ stats, isMobile, 
                       {stats.trophyCard.setName}
                     </Typography>
                     <Typography variant="h5" color="success.main" fontWeight="bold">
-                      $
-                      {stats.trophyCard.value.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {money(stats.trophyCard.value)}
                     </Typography>
                   </Stack>
                 </Box>
@@ -462,11 +468,7 @@ const StatisticsSection: React.FC<StatisticsSectionProps> = ({ stats, isMobile, 
                       {stats.leastValuableMythic.setName}
                     </Typography>
                     <Typography variant="h5" color="error.main" fontWeight="bold">
-                      $
-                      {stats.leastValuableMythic.value.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {money(stats.leastValuableMythic.value)}
                     </Typography>
                   </Stack>
                 </Box>
@@ -556,13 +558,13 @@ const StatisticsSection: React.FC<StatisticsSectionProps> = ({ stats, isMobile, 
                       paddingAngle: 2,
                       cornerRadius: 5,
                       arcLabel: (item) => {
-                        return `$${item.value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+                        return money(item.value, { whole: true });
                       },
                       arcLabelMinAngle: 45,
                       valueFormatter: (value: any) => {
                         const numValue = typeof value === 'number' ? value : value.value;
                         const percentage = ((numValue / stats.collectionOverview.totalValue) * 100).toFixed(1);
-                        return `$${numValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${percentage}%)`;
+                        return `${money(numValue)} (${percentage}%)`;
                       },
                     },
                   ]}
@@ -610,6 +612,7 @@ const StatisticsSection: React.FC<StatisticsSectionProps> = ({ stats, isMobile, 
 };
 
 const QuickWinsSection: React.FC<QuickWinsSectionProps> = ({ stats, router, isMobile, userId }) => {
+  const money = useMoney();
   const [anchorEl1, setAnchorEl1] = useState<HTMLElement | null>(null);
   const [anchorEl2, setAnchorEl2] = useState<HTMLElement | null>(null);
 
@@ -667,11 +670,7 @@ const QuickWinsSection: React.FC<QuickWinsSectionProps> = ({ stats, router, isMo
                     </Box>
                     <Box sx={{ textAlign: 'right' }}>
                       <Typography variant="h5" color="success.main" fontWeight="bold">
-                        $
-                        {stats.quickWins.closestSetByCost.costToComplete.toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        {money(stats.quickWins.closestSetByCost.costToComplete)}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         To Complete
@@ -737,11 +736,7 @@ const QuickWinsSection: React.FC<QuickWinsSectionProps> = ({ stats, router, isMo
                     </Box>
                     <Box sx={{ textAlign: 'right' }}>
                       <Typography variant="h5" color="success.main" fontWeight="bold">
-                        $
-                        {stats.quickWins.secondClosestSetByCost.costToComplete.toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        {money(stats.quickWins.secondClosestSetByCost.costToComplete)}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         To Complete

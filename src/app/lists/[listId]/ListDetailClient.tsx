@@ -82,7 +82,8 @@ import { collectionOfferForMany } from '@/features/lists/collectionOffer';
 import { buyTotals, isEntryDone, isTracked, panelEditsOwned } from '@/features/lists/listMath';
 import { useUpdateCollectionMutation } from '@/api/collections/collectionsApi';
 import { MoveWhere, applyOrder, moveInGroup, planMove, sameOrder } from '@/features/lists/listOrder';
-import { LIST_TYPE_INFO, cardCount, money, priceTypeText } from '@/features/lists/listText';
+import { LIST_TYPE_INFO, cardCount, priceTypeText } from '@/features/lists/listText';
+import { useMoney } from '@/hooks/useMoney';
 import { useListCardSettingGroups } from '@/features/lists/useListCardSettingGroups';
 import { useIsPhone } from '@/features/lists/useIsPhone';
 import { ListSortControls } from '@/features/lists/components/ListSortControls';
@@ -167,6 +168,7 @@ interface OwnerListViewProps {
 
 const OwnerListView = ({ list, revealBought, onRevealBought, onReload }: OwnerListViewProps) => {
   const router = useRouter();
+  const money = useMoney();
   const { enqueueSnackbar, closeSnackbar } = useSnackbar();
   const [setCardOnList] = useSetCardOnListMutation();
   const [updateCollection] = useUpdateCollectionMutation();
@@ -515,7 +517,7 @@ const OwnerListView = ({ list, revealBought, onRevealBought, onReload }: OwnerLi
               </Box>
               <Stat
                 label={`${summary.remainingQuantity} ${info.left}`}
-                value={money(summary.remainingValue)}
+                value={money(summary.remainingValue ?? 0)}
                 color="warning.main"
                 priceType={priceType}
               />
@@ -523,7 +525,7 @@ const OwnerListView = ({ list, revealBought, onRevealBought, onReload }: OwnerLi
           ) : list.type === 'wishlist' ? (
             <>
               <Stat label="Still wanted" value={cardCount(summary.remainingQuantity)} testId="list-stat-remaining" />
-              <Stat label="Cost to buy" value={money(summary.remainingValue)} color="warning.main" priceType={priceType} />
+              <Stat label="Cost to buy" value={money(summary.remainingValue ?? 0)} color="warning.main" priceType={priceType} />
               {tracked && (
                 <Stat
                   label="Acquired so far"
@@ -536,7 +538,7 @@ const OwnerListView = ({ list, revealBought, onRevealBought, onReload }: OwnerLi
           ) : list.type === 'trade' ? (
             <>
               <Stat label="Up for trade" value={cardCount(summary.remainingQuantity)} testId="list-stat-remaining" />
-              <Stat label="Trade value" value={money(summary.remainingValue)} color="success.main" priceType={priceType} />
+              <Stat label="Trade value" value={money(summary.remainingValue ?? 0)} color="success.main" priceType={priceType} />
               {tracked && (
                 <Stat label="Traded so far" value={cardCount(summary.haveQuantity)} testId="list-stat-have" />
               )}
@@ -544,7 +546,7 @@ const OwnerListView = ({ list, revealBought, onRevealBought, onReload }: OwnerLi
           ) : (
             <>
               <Stat label="Cards" value={`${summary.totalQuantity}`} testId="list-stat-remaining" />
-              <Stat label="List value" value={money(summary.totalValue)} priceType={priceType} />
+              <Stat label="List value" value={money(summary.totalValue ?? 0)} priceType={priceType} />
               {tracked && (
                 <Stat
                   label="Done"

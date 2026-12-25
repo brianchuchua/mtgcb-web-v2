@@ -13,6 +13,7 @@ import NewVersionAvailable from '@/components/providers/NewVersionAvailable';
 import SnackbarProvider from '@/components/providers/NotistackProvider';
 import ReCaptchaProvider from '@/components/providers/ReCaptchaProvider';
 import { TCGPlayerProvider } from '@/context/TCGPlayerContext';
+import CurrencySync from '@/features/currency/CurrencySync';
 import { SessionMessagesProvider } from '@/contexts/SessionMessagesContext';
 import StoreProvider from '@/redux/StoreProvider';
 import darkTheme from '@/styles/darkTheme';
@@ -67,6 +68,7 @@ export default function RootLayout({
                   <SnackbarProvider>
                     <ChunkLoadErrorRecovery />
                     <NewVersionAvailable />
+                    <CurrencySync />
                     <PrintHost />
                     <TCGPlayerProvider>
                       <SessionMessagesProvider>

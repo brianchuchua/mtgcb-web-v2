@@ -45,7 +45,8 @@ import {
   remainingQuantity,
   remainingReg,
 } from '@/features/lists/listMath';
-import { LIST_TYPE_INFO, cardCount, money, priceTypeText } from '@/features/lists/listText';
+import { LIST_TYPE_INFO, cardCount, priceTypeText } from '@/features/lists/listText';
+import { useMoney } from '@/hooks/useMoney';
 import { type VisitorSortChoice, visitorDefaultSort, visitorManualLabel, visitorSortFields } from '@/features/lists/visitorSort';
 import { ListSortControls } from '@/features/lists/components/ListSortControls';
 import { parseSort } from '@/features/lists/sortFields';
@@ -75,6 +76,7 @@ export const VisitorListView = ({
   onSortChange,
 }: VisitorListViewProps) => {
   const { enqueueSnackbar } = useSnackbar();
+  const money = useMoney();
   const { executeRecaptcha } = useGoogleReCaptcha();
   const dispatch = useDispatch();
   const [busyCardId, setBusyCardId] = useState<number | null>(null);
@@ -268,7 +270,7 @@ export const VisitorListView = ({
           {list.sharePrices && summary.remainingValue !== null && (
             <Typography component="span" color="text.secondary">
               {' '}
-              · {money(tracked ? stillWantedValue : summary.totalValue)}{' '}
+              · {money((tracked ? stillWantedValue : summary.totalValue) ?? 0)}{' '}
               <Typography component="span" variant="caption" color="text.secondary" data-testid="list-price-type">
                 ({priceTypeText(priceType)})
               </Typography>

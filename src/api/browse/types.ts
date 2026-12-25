@@ -169,6 +169,8 @@ export interface GoalSummaryApiParams {
 }
 
 export interface CardApiParams {
+  // The currency the price amounts (market, low, average, high, foil) were typed in. None is USD.
+  priceCurrency?: string;
   name?: string;
   oracleText?: string;
   artist?: string;

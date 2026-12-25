@@ -14,10 +14,12 @@ import {
   printSubtitle,
   printValue,
 } from '@/features/lists/listPrint';
-import { cardCount, money } from '@/features/lists/listText';
+import { cardCount } from '@/features/lists/listText';
+import { useMoney } from '@/hooks/useMoney';
 
 // A list on paper: a box to tick, how many, the card and its printing, and the price.
 export const ListPrintout = ({ list, entries, options, printedOn, shareUrl }: ListPrintoutProps) => {
+  const money = useMoney();
   const rows = printRows(list, entries, options.scope, list.priceType);
   const total = printValue(rows);
   const starred = rows.some((row) => row.otherPriceType && row.value !== null);
@@ -27,7 +29,7 @@ export const ListPrintout = ({ list, entries, options, printedOn, shareUrl }: Li
     <PrintSheet
       title={list.name}
       subtitle={printSubtitle(list, list.ownerUsername)}
-      facts={printFacts(list, rows, options, printedOn, list.priceType)}
+      facts={printFacts(list, rows, options, printedOn, list.priceType, money)}
       note={options.notes ? list.note : null}
       corner={options.qr && shareUrl ? <PrintQrCode url={shareUrl} caption={PRINT_QR_CAPTION} /> : null}
       footnote={options.prices && total > 0 ? printPriceFootnote(PRINT_PRICE_NOTE, typeLabel, starred) : null}

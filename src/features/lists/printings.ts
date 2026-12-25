@@ -1,5 +1,5 @@
 import type { ListCardPrinting } from '@/api/lists/types';
-import { money } from '@/features/lists/listText';
+import { MoneyFormatter, formatMoney } from '@/utils/money';
 
 type Named = Pick<ListCardPrinting, 'setName' | 'collectorNumber'>;
 
@@ -30,7 +30,10 @@ export const cheapestPrinting = <T extends Pick<ListCardPrinting, 'cardId' | 'pr
 };
 
 // A printing's price in the dropdown. One that only comes in foil says so.
-export const printingPrice = (printing: Pick<ListCardPrinting, 'priceReg' | 'priceFoil'>): string | null => {
-  if (printing.priceReg !== null) return money(printing.priceReg);
-  return printing.priceFoil !== null ? `${money(printing.priceFoil)} foil` : null;
+export const printingPrice = (
+  printing: Pick<ListCardPrinting, 'priceReg' | 'priceFoil'>,
+  format: MoneyFormatter = formatMoney,
+): string | null => {
+  if (printing.priceReg !== null) return format(printing.priceReg);
+  return printing.priceFoil !== null ? `${format(printing.priceFoil)} foil` : null;
 };

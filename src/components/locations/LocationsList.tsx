@@ -15,6 +15,7 @@ import { DeleteLocationDialog } from './DeleteLocationDialog';
 import { Location, LocationWithCount } from '@/api/locations/types';
 import { useDeleteLocation } from '@/hooks/locations/useDeleteLocation';
 import { useAuth } from '@/hooks/useAuth';
+import { useMoney } from '@/hooks/useMoney';
 import { formatDate } from '@/utils/dateUtils';
 import { getCollectionUrl } from '@/utils/collectionUrls';
 
@@ -24,6 +25,7 @@ interface LocationsListProps {
 
 export default function LocationsList({ locations }: LocationsListProps) {
   const router = useRouter();
+  const money = useMoney();
   const { user } = useAuth();
   const {
     deleteDialogOpen,
@@ -110,7 +112,7 @@ export default function LocationsList({ locations }: LocationsListProps) {
                           Location Value
                         </Typography>
                         <Typography variant="body2" color="success.main" fontWeight="medium">
-                          ${location.totalValue.toFixed(2)}
+                          {money(location.totalValue)}
                         </Typography>
                       </Box>
                     )}

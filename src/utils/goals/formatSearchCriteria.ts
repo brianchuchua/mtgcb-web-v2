@@ -1,4 +1,6 @@
 import { CardApiParams } from '@/api/browse/types';
+import { conditionsPriceCurrency } from '@/features/currency/priceFilterCurrency';
+import { typedAmount } from '@/utils/money';
 import { getFormatLabel } from '@/features/browse/formatLegalityConstants';
 import {
   formatBorderColorName,
@@ -430,12 +432,13 @@ export function formatSearchCriteria(
     statConditions.push(...loyaltyConditions);
   }
 
-  // Price filters
+  // Price filters. The amounts show in the currency the rule was typed in.
+  const priceCurrency = conditionsPriceCurrency(conditions);
   if (conditions.market?.AND) {
     const marketConditions = conditions.market.AND.map((c: string) => {
       const match = c.match(/^([<>=!]+)(.+)$/);
       if (match) {
-        return `Market Price ${match[1]} $${match[2]}`;
+        return `Market Price ${match[1]} ${typedAmount(match[2], priceCurrency)}`;
       }
       return `Market Price ${c}`;
     });
@@ -446,7 +449,7 @@ export function formatSearchCriteria(
     const lowConditions = conditions.low.AND.map((c: string) => {
       const match = c.match(/^([<>=!]+)(.+)$/);
       if (match) {
-        return `Low Price ${match[1]} $${match[2]}`;
+        return `Low Price ${match[1]} ${typedAmount(match[2], priceCurrency)}`;
       }
       return `Low Price ${c}`;
     });
@@ -457,7 +460,7 @@ export function formatSearchCriteria(
     const avgConditions = conditions.average.AND.map((c: string) => {
       const match = c.match(/^([<>=!]+)(.+)$/);
       if (match) {
-        return `Average Price ${match[1]} $${match[2]}`;
+        return `Average Price ${match[1]} ${typedAmount(match[2], priceCurrency)}`;
       }
       return `Average Price ${c}`;
     });
@@ -468,7 +471,7 @@ export function formatSearchCriteria(
     const highConditions = conditions.high.AND.map((c: string) => {
       const match = c.match(/^([<>=!]+)(.+)$/);
       if (match) {
-        return `High Price ${match[1]} $${match[2]}`;
+        return `High Price ${match[1]} ${typedAmount(match[2], priceCurrency)}`;
       }
       return `High Price ${c}`;
     });
@@ -479,7 +482,7 @@ export function formatSearchCriteria(
     const foilConditions = conditions.foil.AND.map((c: string) => {
       const match = c.match(/^([<>=!]+)(.+)$/);
       if (match) {
-        return `Foil Price ${match[1]} $${match[2]}`;
+        return `Foil Price ${match[1]} ${typedAmount(match[2], priceCurrency)}`;
       }
       return `Foil Price ${c}`;
     });

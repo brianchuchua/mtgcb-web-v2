@@ -30,6 +30,21 @@ const faqData: FAQData = {
       category: 'pricing',
     },
     {
+      question: 'Can I see prices in my own currency?',
+      answer: `
+        <p>Yes. You can pick from 30 currencies on the Account page or in the settings menu.</p>
+
+        <p>TCGPlayer prices are in US dollars, so every other currency is converted from that.
+        The exchange rates come from <a href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer">Frankfurter</a> and are updated <strong>every 24 hours</strong>, right before the prices are.</p>
+
+        <p>Converted prices are estimates. Exchange rates are provided by a third-party, vendors may only
+        charge in US dollars, and card prices can vary depending on your region.</p>
+
+        <p>If there isn't a recent exchange rate for your currency, the site shows US dollars until there is one.</p>
+      `,
+      category: 'pricing',
+    },
+    {
       question: 'Why are some cards missing prices or have incorrect prices?',
       answer: `
         <p>That card may not yet be linked up to TCGPlayer, or it's so low-volume that there are 

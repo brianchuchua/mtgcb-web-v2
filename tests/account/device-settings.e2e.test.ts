@@ -26,7 +26,8 @@ test.describe('Device-only account settings', () => {
 
   test('price type choice survives a reload', async ({ page }) => {
     await gotoAccount(page);
-    const priceSelect = settingsCard(page, 'Price Settings').getByRole('combobox');
+    // The price type is the first dropdown in the card. The currency is the second.
+    const priceSelect = settingsCard(page, 'Price Settings').getByRole('combobox').first();
     await expect(priceSelect).toHaveText('Market');
 
     await priceSelect.click();
@@ -34,7 +35,7 @@ test.describe('Device-only account settings', () => {
     await expect(priceSelect).toHaveText('Low');
 
     await page.reload();
-    await expect(settingsCard(page, 'Price Settings').getByRole('combobox')).toHaveText('Low');
+    await expect(settingsCard(page, 'Price Settings').getByRole('combobox').first()).toHaveText('Low');
     expect(JSON.stringify(await readStoredSettings(page))).toContain('low');
   });
 

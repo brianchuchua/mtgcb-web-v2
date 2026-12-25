@@ -4,12 +4,16 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import { Box, Button, Divider, IconButton, Typography } from '@mui/material';
 import React from 'react';
+import { CurrencyNote } from '@/features/currency/CurrencySelect';
+import { STORE_PRICE_NOTE } from '@/features/currency/currencyText';
+import { useMoney, useShownCurrency } from '@/hooks/useMoney';
 import { usePersistedBoolean } from '@/hooks/usePersistedBoolean';
 import {
   generateCardKingdomLink,
   generateJourneysEndLink,
   generateTCGPlayerLink,
 } from '@/utils/affiliateLinkBuilder';
+import { BASE_CURRENCY } from '@/utils/money';
 
 const TCG_EXPANDED_STORAGE_KEY = 'mtgcb-tcgplayer-prices-expanded';
 const CK_EXPANDED_STORAGE_KEY = 'mtgcb-card-kingdom-prices-expanded';
@@ -78,11 +82,6 @@ const formatPriceUpdateDate = (dateString: string | null | undefined): string =>
   } catch {
     return 'Unknown';
   }
-};
-
-const formatUsd = (n: number | null | undefined): string | null => {
-  if (n === null || n === undefined || !isFinite(n)) return null;
-  return `$${n.toFixed(2)}`;
 };
 
 const pickNormalTcgPrice = (priceData: PriceData | null): number | null => {
@@ -197,6 +196,8 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
   journeysEndFoilUrl,
   journeysEndPricesUpdatedAt,
 }) => {
+  const money = useMoney();
+  const isConverted = useShownCurrency() !== BASE_CURRENCY;
   // Both detail blocks start collapsed — the buy buttons below carry the prices, so
   // the user has the cost they care about without having to expand anything. The
   // collapsed/expanded state persists in localStorage so opening a section once
@@ -221,10 +222,10 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
   const splitTcgButtons = hasTcgRegular && hasTcgFoil;
 
   const tcgRegularLabel = tcgNormalPrice !== null
-    ? `Buy on TCGPlayer (Regular) (${formatUsd(tcgNormalPrice)})`
+    ? `Buy on TCGPlayer (Regular) (${money(tcgNormalPrice)})`
     : 'Buy on TCGPlayer (Regular)';
   const tcgFoilLabel = tcgFoilPrice !== null
-    ? `Buy on TCGPlayer (Foil) (${formatUsd(tcgFoilPrice)})`
+    ? `Buy on TCGPlayer (Foil) (${money(tcgFoilPrice)})`
     : 'Buy on TCGPlayer (Foil)';
   // Single-button TCG label. When the only available finish is foil (e.g. special-treatment
   // Card row that's foil-only), keep the "(Foil)" qualifier on the label so the user knows
@@ -232,14 +233,14 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
   const tcgFallbackIsFoilOnly = hasTcgFoil && !hasTcgRegular;
   const tcgFallbackBase = tcgFallbackIsFoilOnly ? 'Buy on TCGPlayer (Foil)' : 'Buy on TCGPlayer';
   const tcgFallbackLabel = tcgFallbackPrice !== null
-    ? `${tcgFallbackBase} (${formatUsd(tcgFallbackPrice)})`
+    ? `${tcgFallbackBase} (${money(tcgFallbackPrice)})`
     : tcgFallbackBase;
 
   const ckRegularLabel = ckRetail !== null
-    ? `Buy on Card Kingdom (Regular) (${formatUsd(ckRetail)})`
+    ? `Buy on Card Kingdom (Regular) (${money(ckRetail)})`
     : 'Buy on Card Kingdom (Regular)';
   const ckFoilLabel = ckFoil !== null
-    ? `Buy on Card Kingdom (Foil) (${formatUsd(ckFoil)})`
+    ? `Buy on Card Kingdom (Foil) (${money(ckFoil)})`
     : 'Buy on Card Kingdom (Foil)';
   // Single-button CK label used when only one CK URL exists. Embeds the price for whichever
   // finish we have, so the user sees what they're about to pay. When the only available URL
@@ -249,7 +250,7 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
   const ckSingleIsFoilOnly = hasCkFoilUrl && !hasCkRegularUrl;
   const ckSingleBase = ckSingleIsFoilOnly ? 'Buy on Card Kingdom (Foil)' : 'Buy on Card Kingdom';
   const ckSingleLabel = ckSinglePrice !== null
-    ? `${ckSingleBase} (${formatUsd(ckSinglePrice)})`
+    ? `${ckSingleBase} (${money(ckSinglePrice)})`
     : ckSingleBase;
 
   const jeRetail = journeysEndRetail ? parseFloat(journeysEndRetail) : null;
@@ -259,10 +260,10 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
   const hasJeFoilUrl = Boolean(journeysEndFoilUrl);
 
   const jeRegularLabel = jeRetail !== null
-    ? `Buy on Journey's End Games (Regular) (${formatUsd(jeRetail)})`
+    ? `Buy on Journey's End Games (Regular) (${money(jeRetail)})`
     : "Buy on Journey's End Games (Regular)";
   const jeFoilLabel = jeFoil !== null
-    ? `Buy on Journey's End Games (Foil) (${formatUsd(jeFoil)})`
+    ? `Buy on Journey's End Games (Foil) (${money(jeFoil)})`
     : "Buy on Journey's End Games (Foil)";
   // Single-button JE label — same finish-qualifier convention as CK above.
   const jeSinglePrice = hasJeRegularUrl ? jeRetail : jeFoil;
@@ -271,7 +272,7 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
     ? "Buy on Journey's End Games (Foil)"
     : "Buy on Journey's End Games";
   const jeSingleLabel = jeSinglePrice !== null
-    ? `${jeSingleBase} (${formatUsd(jeSinglePrice)})`
+    ? `${jeSingleBase} (${money(jeSinglePrice)})`
     : jeSingleBase;
 
   return (
@@ -295,25 +296,25 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Typography variant="body2">Market</Typography>
                   <Typography variant="body2" fontWeight="600">
-                    {priceData.normal.market ? `$${priceData.normal.market.toFixed(2)}` : '—'}
+                    {priceData.normal.market ? money(priceData.normal.market) : '—'}
                   </Typography>
                 </Box>
                 {priceData.normal.low && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Typography variant="body2">Low</Typography>
-                    <Typography variant="body2">${priceData.normal.low.toFixed(2)}</Typography>
+                    <Typography variant="body2">{money(priceData.normal.low)}</Typography>
                   </Box>
                 )}
                 {priceData.normal.average && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Typography variant="body2">Average</Typography>
-                    <Typography variant="body2">${priceData.normal.average.toFixed(2)}</Typography>
+                    <Typography variant="body2">{money(priceData.normal.average)}</Typography>
                   </Box>
                 )}
                 {priceData.normal.high && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Typography variant="body2">High</Typography>
-                    <Typography variant="body2">${priceData.normal.high.toFixed(2)}</Typography>
+                    <Typography variant="body2">{money(priceData.normal.high)}</Typography>
                   </Box>
                 )}
               </Box>
@@ -330,31 +331,32 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Typography variant="body2">Market</Typography>
                     <Typography variant="body2" fontWeight="600">
-                      ${priceData.foil.market.toFixed(2)}
+                      {money(priceData.foil.market)}
                     </Typography>
                   </Box>
                 )}
                 {priceData.foil.low && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Typography variant="body2">Low</Typography>
-                    <Typography variant="body2">${priceData.foil.low.toFixed(2)}</Typography>
+                    <Typography variant="body2">{money(priceData.foil.low)}</Typography>
                   </Box>
                 )}
                 {priceData.foil.average && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Typography variant="body2">Average</Typography>
-                    <Typography variant="body2">${priceData.foil.average.toFixed(2)}</Typography>
+                    <Typography variant="body2">{money(priceData.foil.average)}</Typography>
                   </Box>
                 )}
                 {priceData.foil.high && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Typography variant="body2">High</Typography>
-                    <Typography variant="body2">${priceData.foil.high.toFixed(2)}</Typography>
+                    <Typography variant="body2">{money(priceData.foil.high)}</Typography>
                   </Box>
                 )}
               </Box>
             </Box>
           )}
+          <CurrencyNote sx={{ mt: 0 }} />
         </Box>
       )}
 
@@ -383,7 +385,7 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
                 >
                   <Typography variant="body2">Regular</Typography>
                   <Typography variant="body2" fontWeight="600">
-                    ${ckRetail.toFixed(2)}
+                    {money(ckRetail)}
                   </Typography>
                 </Box>
               )}
@@ -394,7 +396,7 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
                 >
                   <Typography variant="body2">Foil</Typography>
                   <Typography variant="body2" fontWeight="600">
-                    ${ckFoil.toFixed(2)}
+                    {money(ckFoil)}
                   </Typography>
                 </Box>
               )}
@@ -428,7 +430,7 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
                 >
                   <Typography variant="body2">Regular</Typography>
                   <Typography variant="body2" fontWeight="600">
-                    ${jeRetail.toFixed(2)}
+                    {money(jeRetail)}
                   </Typography>
                 </Box>
               )}
@@ -439,7 +441,7 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
                 >
                   <Typography variant="body2">Foil</Typography>
                   <Typography variant="body2" fontWeight="600">
-                    ${jeFoil.toFixed(2)}
+                    {money(jeFoil)}
                   </Typography>
                 </Box>
               )}
@@ -655,6 +657,16 @@ export const CardPricesSection: React.FC<CardPricesSectionProps> = ({
         >
           Buy on Journey&apos;s End Games
         </Button>
+      )}
+      {isConverted && (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ display: 'block', mt: 1 }}
+          data-testid="store-price-note"
+        >
+          {STORE_PRICE_NOTE}
+        </Typography>
       )}
     </>
   );

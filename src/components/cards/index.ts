@@ -1,6 +1,5 @@
 export { CardDetailsGrid } from './CardDetailsGrid';
 export { CardImageDisplay } from './CardImageDisplay';
-export { CardPricingSection } from './CardPricingSection';
 export { CardHoverPreview } from './CardHoverPreview';
 export { EditableCardQuantity } from './EditableCardQuantity';
 export { default as CardLocationPills } from './CardLocationPills';

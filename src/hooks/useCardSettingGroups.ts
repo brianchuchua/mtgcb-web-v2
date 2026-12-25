@@ -13,6 +13,7 @@ import {
 } from '@/contexts/DisplaySettingsContext';
 import { CardSelectSetting, CardSettingGroup, CardSliderSetting } from '@/components/cards/CardSettingsPanel';
 import { useIsLoggedIn } from '@/features/lists/useListsDisplay';
+import { priceGroupCurrency } from '@/features/currency/priceGroupCurrency';
 import { PriceType } from '@/types/pricing';
 
 export const useCardSettingGroups = (explicitViewMode?: 'grid' | 'table'): CardSettingGroup[] => {
@@ -40,6 +41,7 @@ export const useCardSettingGroups = (explicitViewMode?: 'grid' | 'table'): CardS
     {
       label: 'Price Settings',
       type: 'select',
+      extra: priceGroupCurrency,
       settings: [
         {
           key: 'priceType',

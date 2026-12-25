@@ -10,6 +10,7 @@ import {
   Typography,
 } from '@mui/material';
 import React, { MouseEvent, useState } from 'react';
+import { useMoney } from '@/hooks/useMoney';
 import { PriceType } from '@/types/pricing';
 import { generateTCGPlayerLink } from '@/utils/affiliateLinkBuilder';
 import { pickFoilDisplayPrice, pickNormalDisplayPrice } from '@/utils/pricing/displayPrice';
@@ -55,15 +56,6 @@ interface CardPriceProps {
   hideViewCardOption?: boolean;
 }
 
-const formatPrice = (price: number): string => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(price);
-};
-
 const CardPrice: React.FC<CardPriceProps> = ({
   prices,
   isFoil = false,
@@ -82,6 +74,7 @@ const CardPrice: React.FC<CardPriceProps> = ({
   journeysEndFoilUrl = null,
   hideViewCardOption = false,
 }) => {
+  const money = useMoney();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLElement | null>(null);
 
@@ -278,7 +271,7 @@ const CardPrice: React.FC<CardPriceProps> = ({
               },
             }}
           >
-            {formatPrice(foilPrice)}{!hideFoilSuffix && ' foil'}
+            {money(foilPrice)}{!hideFoilSuffix && ' foil'}
           </Typography>
         </Box>
         <BuyOptionsMenu
@@ -328,7 +321,7 @@ const CardPrice: React.FC<CardPriceProps> = ({
                 },
               }}
             >
-              {formatPrice(normalPrice)} ({formatPrice(foilPrice)} foil)
+              {money(normalPrice)} ({money(foilPrice)} foil)
             </Typography>
             {isFallback && (
               <IconButton
@@ -410,7 +403,7 @@ const CardPrice: React.FC<CardPriceProps> = ({
                 },
               }}
             >
-              {formatPrice(normalPrice)}
+              {money(normalPrice)}
             </Typography>
             {isFallback && (
               <IconButton
@@ -499,7 +492,7 @@ const CardPrice: React.FC<CardPriceProps> = ({
                 },
               }}
             >
-              {formatPrice(foilPrice)}{!hideFoilSuffix && ' foil'}
+              {money(foilPrice)}{!hideFoilSuffix && ' foil'}
             </Typography>
             {/* Only show the info icon if this is NOT a foil-only card */}
             {!isFoilOnlyCard && (

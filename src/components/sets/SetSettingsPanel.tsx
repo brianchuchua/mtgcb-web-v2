@@ -169,6 +169,8 @@ export const SetSettingsPanel: React.FC<SetSettingsPanelProps> = ({ settingGroup
               </Stack>
             )}
 
+            {group.extra && <Box sx={{ mt: 1, mb: 1 }}>{group.extra}</Box>}
+
             {/* Add divider between groups */}
             {groupIndex < settingGroups.length - 1 && <Divider sx={{ mt: 2 }} />}
           </React.Fragment>

@@ -54,6 +54,8 @@ export interface CardSettingGroup {
   label: string;
   settings: CardSettingType[];
   type: 'toggle' | 'select' | 'slider';
+  // Drawn under the group's settings. The price group carries the currency dropdown here.
+  extra?: React.ReactNode;
 }
 
 interface CardSettingsPanelProps {
@@ -264,6 +266,7 @@ const CardSettingsPanel: React.FC<CardSettingsPanelProps> = ({
                             </Box>
                           ))}
                   </SettingsGrid>
+                  {settingGroup.extra && <Box sx={{ pt: 1.5, pb: 1, px: 1 }}>{settingGroup.extra}</Box>}
                 </FormGroup>
               );
             })}

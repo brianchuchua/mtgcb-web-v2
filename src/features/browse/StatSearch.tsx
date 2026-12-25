@@ -16,6 +16,16 @@ import { usePriceType } from '@/hooks/usePriceType';
 import { selectStats, setStats } from '@/redux/slices/browse';
 import { StatCondition, StatFilters } from '@/types/browse';
 import { PriceType } from '@/types/pricing';
+import { priceAmountsNote } from '@/features/currency/currencyText';
+import {
+  currencyForAmounts,
+  hasPriceStat,
+  isPriceAttribute,
+  shouldNameCurrency,
+  statsPriceCurrency,
+  withPriceCurrency,
+} from '@/features/currency/priceFilterCurrency';
+import { useShownCurrency } from '@/hooks/useMoney';
 
 const BASE_STAT_ATTRIBUTES = [
   { label: 'Mana Value', value: 'convertedManaCost' },
@@ -88,11 +98,6 @@ const hasActiveStatFilters = (stats: StatFilters | undefined): boolean => {
   );
 };
 
-// Helper to determine if an attribute is a price attribute
-const isPriceAttribute = (attribute: string): boolean => {
-  return ['market', 'low', 'average', 'high', 'foil'].includes(attribute);
-};
-
 // Helper to determine if an attribute is a quantity attribute
 const isQuantityAttribute = (attribute: string): boolean => {
   return ['quantityReg', 'quantityFoil', 'quantityAll'].includes(attribute);
@@ -109,6 +114,13 @@ const StatSearch: React.FC<StatSearchProps> = ({ resetTrigger }) => {
   const userModified = useRef(false);
   const [conditions, setConditions] = useState<StatCondition[]>(() => parseReduxStats(reduxStats));
   const prevDisplayPriceType = useRef<string | null>(null);
+
+  // Price amounts keep the currency they were typed in. Ones that came with the page (a shared
+  // link) keep theirs; the first one typed here takes the currency prices are shown in.
+  const shownCurrency = useShownCurrency();
+  const keptCurrency = useRef<string | null>(hasPriceStat(reduxStats) ? statsPriceCurrency(reduxStats) : null);
+  const hasPriceAmounts = conditions.some((condition) => isPriceAttribute(condition.attribute));
+  const amountCurrency = currencyForAmounts(keptCurrency.current, hasPriceAmounts, shownCurrency);
 
   const isCollectionPage = useIsCollectionContext();
 
@@ -148,6 +160,7 @@ const StatSearch: React.FC<StatSearchProps> = ({ resetTrigger }) => {
   useEffect(() => {
     if (!userModified.current) {
       // Normal sync when not user-modified
+      keptCurrency.current = hasPriceStat(reduxStats) ? statsPriceCurrency(reduxStats) : null;
       const parsedConditions = parseReduxStats(reduxStats);
       setConditions(parsedConditions);
       setFiltersActive(parsedConditions.length > 0);
@@ -157,6 +170,7 @@ const StatSearch: React.FC<StatSearchProps> = ({ resetTrigger }) => {
       if (reduxStr !== lastSentToRedux.current) {
         // Redux was changed externally (e.g., from QuantitySelector)
         userModified.current = false;
+        keptCurrency.current = hasPriceStat(reduxStats) ? statsPriceCurrency(reduxStats) : null;
         const parsedConditions = parseReduxStats(reduxStats);
         setConditions(parsedConditions);
         setFiltersActive(parsedConditions.length > 0);
@@ -218,6 +232,7 @@ const StatSearch: React.FC<StatSearchProps> = ({ resetTrigger }) => {
 
     // If filters are not active, ensure we clear any existing stats from redux
     if (!filtersActive) {
+      keptCurrency.current = null;
       const emptyStats = {};
       lastSentToRedux.current = JSON.stringify(emptyStats);
       dispatch(setStats(emptyStats));
@@ -235,8 +250,18 @@ const StatSearch: React.FC<StatSearchProps> = ({ resetTrigger }) => {
       statFilters[attribute].push(`${operator}${value}`);
     });
 
-    lastSentToRedux.current = JSON.stringify(statFilters);
-    dispatch(setStats(statFilters));
+    keptCurrency.current = currencyForAmounts(
+      keptCurrency.current,
+      conditions.some((condition) => isPriceAttribute(condition.attribute)),
+      shownCurrency,
+    );
+    const withCurrency = keptCurrency.current ? withPriceCurrency(statFilters, keptCurrency.current) : statFilters;
+
+    lastSentToRedux.current = JSON.stringify(withCurrency);
+    dispatch(setStats(withCurrency));
+    // shownCurrency is left out on purpose: changing the currency prices are shown in does not
+    // change what amounts already typed mean.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conditions, dispatch, filtersActive]);
 
   // Helper function to convert string price type to enum value
@@ -411,6 +436,12 @@ const StatSearch: React.FC<StatSearchProps> = ({ resetTrigger }) => {
               />
             </StatRow>
           ))}
+
+          {shouldNameCurrency(amountCurrency, shownCurrency) && (
+            <Typography variant="caption" color="text.secondary" data-testid="price-amounts-note">
+              {priceAmountsNote(amountCurrency!)}
+            </Typography>
+          )}
 
           <Actions>
             <InstructionText>Add or remove stat filters:</InstructionText>

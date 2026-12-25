@@ -1,6 +1,7 @@
 import type { CardApiParams, CardModel, SetApiParams } from '@/api/browse/types';
 import type { PrintFact } from '@/components/print/PrintSheet';
 import type { Set as MtgSet } from '@/types/sets';
+import { MoneyFormatter, formatMoney } from '@/utils/money';
 
 // Printing what a card or set page is showing. The paging bar hands a PrintSource to the
 // Print button: the search the page ran, the page of results it has, and how many there are.
@@ -142,9 +143,6 @@ export const cardPriceInfo = (card: CardModel, priceType: PriceType): { price: n
 
 export const cardPrice = (card: CardModel, priceType: PriceType): number | null => cardPriceInfo(card, priceType).price;
 
-export const money = (value: number): string =>
-  value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-
 export const RARITY_TEXT: Record<string, string> = {
   common: 'Common',
   uncommon: 'Uncommon',
@@ -240,11 +238,12 @@ export const printedText = (printedOn: Date): string =>
 export const cardFacts = (
   plan: CardPrintPlan,
   options: { prices: boolean; priceType: PriceType; printedOn: Date },
+  format: MoneyFormatter = formatMoney,
 ): PrintFact[] => {
   const priced = options.prices && plan.total > 0;
   return [
     { label: 'Cards', value: plan.count.toLocaleString('en-US') },
-    ...(priced ? [{ label: 'Total, one of each', value: money(plan.total) }] : []),
+    ...(priced ? [{ label: 'Total, one of each', value: format(plan.total) }] : []),
     ...(priced ? [{ label: 'Price type', value: PRICE_TYPE_LABEL[options.priceType] }] : []),
     { label: 'Printed', value: printedText(options.printedOn) },
   ];

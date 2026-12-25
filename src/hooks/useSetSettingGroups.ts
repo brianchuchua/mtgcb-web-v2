@@ -11,6 +11,7 @@ import {
   useCostsToCompleteExpanded,
   useSetProgressBarStyle,
 } from '@/contexts/DisplaySettingsContext';
+import { priceGroupCurrency } from '@/features/currency/priceGroupCurrency';
 import { PriceType } from '@/types/pricing';
 
 export const useSetSettingGroups = (explicitViewMode?: 'grid' | 'table'): CardSettingGroup[] => {
@@ -39,6 +40,7 @@ export const useSetSettingGroups = (explicitViewMode?: 'grid' | 'table'): CardSe
     {
       label: 'Price Settings',
       type: 'select',
+      extra: priceGroupCurrency,
       settings: [
         {
           key: 'priceType',

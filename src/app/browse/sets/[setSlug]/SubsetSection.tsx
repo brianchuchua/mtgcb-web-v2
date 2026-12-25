@@ -16,6 +16,7 @@ import pluralize from '@/utils/pluralize';
 import { useGetSetsQuery } from '@/api/browse/browseApi';
 import { useGetLocationHierarchyQuery } from '@/api/locations/locationsApi';
 import { CollectionProgressBar } from '@/components/collections/CollectionProgressBar';
+import { useMoney } from '@/hooks/useMoney';
 import { useSetPriceType } from '@/hooks/useSetPriceType';
 import { getCollectionSetUrl } from '@/utils/collectionUrls';
 
@@ -40,6 +41,7 @@ export default React.forwardRef<HTMLDivElement, SubsetSectionProps>(function Sub
     if (autoExpand) setIsActive(true);
   }, [autoExpand]);
   const setPriceType = useSetPriceType();
+  const money = useMoney();
 
   // Fetch user locations for the "Add card to location" button
   const { data: locationsResponse } = useGetLocationHierarchyQuery(undefined, {
@@ -227,11 +229,7 @@ export default React.forwardRef<HTMLDivElement, SubsetSectionProps>(function Sub
                   </Typography>
 
                   <Typography variant="h6" color="text.secondary" sx={{}}>
-                    Set value: $
-                    {(subsetWithCollectionData.totalValue || 0).toLocaleString('en-US', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    Set value: {money(subsetWithCollectionData.totalValue || 0)}
                   </Typography>
 
                   <Box sx={{ mt: 1, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

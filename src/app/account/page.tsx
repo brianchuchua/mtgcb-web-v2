@@ -37,6 +37,8 @@ import SetIcon from '@/components/sets/SetIcon';
 import { Notice } from '@/components/ui/Notice';
 import { Button } from '@/components/ui/button';
 import { useLabeledNavigationArrows, usePriceType, useProgressBarStyle, useRedGreenTableRows, useSetIconStyle, useShowQuickEditIcon } from '@/contexts/DisplaySettingsContext';
+import { CurrencySelect } from '@/features/currency/CurrencySelect';
+import { CURRENCY_HELP_ACCOUNT } from '@/features/currency/currencyText';
 import { useAuth } from '@/hooks/useAuth';
 import { PriceType } from '@/types/pricing';
 import { trimFormData } from '@/utils/form/trimFormData';
@@ -437,6 +439,11 @@ function ProfileContent() {
               <MenuItem value={PriceType.Average}>Average</MenuItem>
               <MenuItem value={PriceType.High}>High</MenuItem>
             </Select>
+
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 3, mb: 2 }}>
+              {CURRENCY_HELP_ACCOUNT}
+            </Typography>
+            <CurrencySelect />
           </CardContent>
         </Paper>
 

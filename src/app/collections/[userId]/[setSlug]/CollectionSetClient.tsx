@@ -50,6 +50,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCardSearchParams } from '@/hooks/useBrowseSearchParams';
 import { useConfettiBurst, useGoalCompletionTrigger, useSetCompletionTrigger } from '@/hooks/useConfetti';
 import { useInitialUrlSync } from '@/hooks/useInitialUrlSync';
+import { useMoney } from '@/hooks/useMoney';
 import { useSetNavigation } from '@/hooks/useSetNavigation';
 import { useSetPageFilter } from '@/hooks/useSetPageFilter';
 import { useSetPriceType } from '@/hooks/useSetPriceType';
@@ -76,6 +77,7 @@ interface CollectionSetClientProps {
 
 export const CollectionSetClient: React.FC<CollectionSetClientProps> = ({ userId, setSlug }) => {
   const dispatch = useDispatch();
+  const money = useMoney();
   const searchParams = useSearchParams();
 
   // Sync goalId from URL to Redux on mount
@@ -795,11 +797,7 @@ export const CollectionSetClient: React.FC<CollectionSetClientProps> = ({ userId
                 <Typography variant="h6" color="text.secondary" sx={{}}>
                   Set value:{' '}
                   <Box component="span" sx={{ color: 'success.main' }}>
-                    $
-                    {(set.totalValue || 0).toLocaleString('en-US', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {money(set.totalValue || 0)}
                   </Box>
                 </Typography>
               )}

@@ -13,7 +13,7 @@ import { Set } from '@/types/sets';
 import { generateTCGPlayerSealedProductLink } from '@/utils/affiliateLinkBuilder';
 import capitalize from '@/utils/capitalize';
 import { formatReleaseDate } from '@/utils/releaseDate';
-import { formatPrice } from '@/utils/formatters';
+import { useMoney } from '@/hooks/useMoney';
 import pluralize from '@/utils/pluralize';
 
 const SetItemRenderer: React.FC<SetItemRendererProps> = ({
@@ -443,6 +443,7 @@ const CostToCompleteRow: React.FC<CostToCompleteRowProps> = ({
   includeSubsetsInSets = false,
   singleButton = false,
 }) => {
+  const money = useMoney();
   return (
     <Box
       sx={{
@@ -464,7 +465,7 @@ const CostToCompleteRow: React.FC<CostToCompleteRowProps> = ({
           {label}:
         </Typography>
         <Typography variant="body2" color="textSecondary">
-          {formatPrice(cost)}
+          {money(cost)}
         </Typography>
       </Box>
       <Box

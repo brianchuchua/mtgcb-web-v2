@@ -1,5 +1,7 @@
 import { CardApiParams, SetApiParams } from '@/api/browse/types';
 import { BrowseSearchParams, ColorFilter, ColorMatchType } from '@/types/browse';
+import { PRICE_CURRENCY_KEY, hasPriceStat, statsPriceCurrency } from '@/features/currency/priceFilterCurrency';
+import { BASE_CURRENCY } from '@/utils/money';
 
 /**
  * Converts browser/Redux search parameters to API parameters
@@ -238,7 +240,12 @@ export const buildApiParamsFromSearchParams = (
       // Quantity filter attributes that should use OR logic for multi-select
       const QUANTITY_ATTRIBUTES = ['quantityAll', 'quantityReg', 'quantityFoil'];
 
+      if (hasPriceStat(searchParams.stats) && statsPriceCurrency(searchParams.stats) !== BASE_CURRENCY) {
+        apiParams.priceCurrency = statsPriceCurrency(searchParams.stats);
+      }
+
       Object.entries(searchParams.stats).forEach(([attribute, conditions]) => {
+        if (attribute === PRICE_CURRENCY_KEY) return;
         if (conditions.length > 0) {
           // Map URL operators to API operators
           const OPERATOR_MAP: Record<string, string> = {

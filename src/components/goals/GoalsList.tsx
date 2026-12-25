@@ -24,6 +24,7 @@ import { CollectionProgressBar } from '@/components/collections/CollectionProgre
 import { Tag } from '@/components/ui/Tag';
 import { useDeleteGoal } from '@/hooks/goals/useDeleteGoal';
 import { useAuth } from '@/hooks/useAuth';
+import { useMoney } from '@/hooks/useMoney';
 import { formatDate } from '@/utils/dateUtils';
 import { getCollectionUrl } from '@/utils/collectionUrls';
 import pluralize from '@/utils/pluralize';
@@ -36,6 +37,7 @@ interface GoalsListProps {
 
 export function GoalsList({ goals, userId, hydratingGoalId }: GoalsListProps) {
   const { user } = useAuth();
+  const money = useMoney();
   const router = useRouter();
   const {
     deleteDialogOpen,
@@ -179,7 +181,7 @@ export function GoalsList({ goals, userId, hydratingGoalId }: GoalsListProps) {
                               Collection Value
                             </Typography>
                             <Typography variant="body2" color="success" fontWeight="medium">
-                              ${goal.progress.totalValue.toFixed(2)}
+                              {money(goal.progress.totalValue)}
                             </Typography>
                           </Box>
                           <Box>
@@ -191,7 +193,7 @@ export function GoalsList({ goals, userId, hydratingGoalId }: GoalsListProps) {
                               color={goal.progress.costToComplete === 0 ? 'success.main' : 'warning.main'}
                               fontWeight="medium"
                             >
-                              ${goal.progress.costToComplete.toFixed(2)}
+                              {money(goal.progress.costToComplete)}
                             </Typography>
                           </Box>
                           <Box sx={{ flex: 1, textAlign: 'right' }}>

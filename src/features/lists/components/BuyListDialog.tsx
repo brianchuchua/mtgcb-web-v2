@@ -26,7 +26,8 @@ import {
   buyLines,
   buyTotals,
 } from '@/features/lists/listMath';
-import { cardCount, money } from '@/features/lists/listText';
+import { cardCount } from '@/features/lists/listText';
+import { useMoney } from '@/hooks/useMoney';
 import { getFormTarget } from '@/utils/browser/detectSafari';
 
 interface BuyListDialogProps {
@@ -40,6 +41,7 @@ interface BuyListDialogProps {
 // TCGPlayerSplitByFinishChunksDialog): TCGplayer's mass entry cannot ask for a finish, so the
 // person picks it under "Item Options" after each import.
 export const BuyListDialog = ({ open, onClose, list }: BuyListDialogProps) => {
+  const money = useMoney();
   const { submitToTCGPlayer } = useTCGPlayer();
   const [submitted, setSubmitted] = useState<Set<string>>(new Set());
 

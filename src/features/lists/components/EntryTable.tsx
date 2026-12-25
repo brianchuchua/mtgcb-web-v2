@@ -65,6 +65,7 @@ import { Finish, OnListControl } from '@/features/lists/components/OnListControl
 import { PriceFallbackInfo, fallbackPriceType } from '@/features/lists/components/PriceFallbackInfo';
 import { TrackCell } from '@/features/lists/components/TrackCell';
 import { OWNED_HEADER, OwnedControl, showsOwned } from '@/features/lists/components/OwnedControl';
+import { useMoney } from '@/hooks/useMoney';
 import { generateTCGPlayerLink } from '@/utils/affiliateLinkBuilder';
 import { entryCardUrl, entryImageId } from '@/features/lists/entryTile';
 import { useCardPreviewEffect } from '@/components/cards/CardTableRenderer';
@@ -574,6 +575,7 @@ interface EntryCellsProps {
 // used to draw every row again (2026-12-18). It is drawn again only when its own card changes,
 // or the table's shape does. `list`, `view` and `actions` are the same objects between draws.
 const EntryCells = memo(function EntryCells({ entry, list, view, actions, selected, busy }: EntryCellsProps) {
+  const money = useMoney();
   const {
     readOnly,
     isTrade,
@@ -768,7 +770,7 @@ const EntryCells = memo(function EntryCells({ entry, list, view, actions, select
         )}
         {showPrices && (
           <Typography variant="caption" color="text.secondary" sx={NARROW_ONLY}>
-            {pricedReg > 0 ? priceText(entry.priceReg) : `${priceText(entry.priceFoil)} foil`}
+            {pricedReg > 0 ? priceText(entry.priceReg, money) : `${priceText(entry.priceFoil, money)} foil`}
             {priceInfo}
           </Typography>
         )}
@@ -786,13 +788,13 @@ const EntryCells = memo(function EntryCells({ entry, list, view, actions, select
         <TableCell align="right" sx={WIDE_ONLY} className="wide-only" data-testid="list-entry-each">
           {pricedReg > 0 && (
             <Typography variant="body2" component="div">
-              {priceText(entry.priceReg)}
+              {priceText(entry.priceReg, money)}
               {priceInfo}
             </Typography>
           )}
           {pricedFoil > 0 && (
             <Typography variant="body2" color={pricedReg > 0 ? 'text.secondary' : 'text.primary'}>
-              {priceText(entry.priceFoil)} foil
+              {priceText(entry.priceFoil, money)} foil
             </Typography>
           )}
         </TableCell>

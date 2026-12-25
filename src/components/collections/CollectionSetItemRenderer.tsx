@@ -19,7 +19,7 @@ import { generateTCGPlayerSealedProductLink } from '@/utils/affiliateLinkBuilder
 import capitalize from '@/utils/capitalize';
 import { getCollectionSetUrl } from '@/utils/collectionUrls';
 import { formatReleaseDate } from '@/utils/releaseDate';
-import { formatPrice } from '@/utils/formatters';
+import { useMoney } from '@/hooks/useMoney';
 import pluralize from '@/utils/pluralize';
 
 interface CollectionSetItemRendererProps {
@@ -263,6 +263,7 @@ const CollectionInfoSection: React.FC<{
   includeSubsetsInSets?: boolean;
   hideValue?: boolean;
 }> = ({ collectionData, includeSubsetsInSets = false, hideValue = false }) => {
+  const money = useMoney();
   const [progressBarStyle] = useSetProgressBarStyle();
   const percentage = Math.ceil(collectionData.percentageCollected);
   const totalCards = includeSubsetsInSets ? collectionData.cardCountIncludingSubsets : collectionData.cardCount;
@@ -293,7 +294,7 @@ const CollectionInfoSection: React.FC<{
       )}
       {!hideValue && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Current set value: {formatPrice(collectionData.costToComplete.totalValue)}
+          Current set value: {money(collectionData.costToComplete.totalValue)}
         </Typography>
       )}
     </Box>
@@ -308,6 +309,7 @@ const CostToPurchaseSection: React.FC<{
   userId?: number;
   goalId?: number;
 }> = ({ costToComplete, setId, includeSubsetsInSets = false, set, userId, goalId }) => {
+  const money = useMoney();
   const [globalExpanded] = useCostsToCompleteExpanded();
   const [expanded, setExpanded] = React.useState(globalExpanded);
 
@@ -389,7 +391,7 @@ const CostToPurchaseSection: React.FC<{
           {goalId && costToComplete.goal !== undefined ? (
             // When goalId is selected, show only the goal cost as a single line
             <Typography variant="body2" color="textSecondary" sx={{ mb: 1, textAlign: 'center' }}>
-              Cost to complete this goal: {formatPrice(costToComplete.goal)}
+              Cost to complete this goal: {money(costToComplete.goal)}
             </Typography>
           ) : (
             <>
@@ -528,6 +530,7 @@ const CostToCompleteRow: React.FC<CostToCompleteRowProps> = ({
   userId,
   goalId,
 }) => {
+  const money = useMoney();
   return (
     <Box
       sx={{
@@ -549,7 +552,7 @@ const CostToCompleteRow: React.FC<CostToCompleteRowProps> = ({
           {label}:
         </Typography>
         <Typography variant="body2" color="textSecondary">
-          {formatPrice(cost)}
+          {money(cost)}
         </Typography>
       </Box>
       <Box

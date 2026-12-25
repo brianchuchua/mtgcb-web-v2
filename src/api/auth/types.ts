@@ -26,6 +26,8 @@ export interface UserData {
   isPublic: boolean;
   hideCollectionValue?: boolean;
   draftCubeVariant?: 'standard' | 'two-uncommon';
+  // The currency prices are shown in. Three capital letters, 'USD' unless the user picked one.
+  currency?: string;
   showAsPatreonSupporter?: boolean;
   patreonCardId?: string | null;
   patreonCardColor?: 'white' | 'blue' | 'black' | 'red' | 'green' | 'gold' | 'colorless' | null;

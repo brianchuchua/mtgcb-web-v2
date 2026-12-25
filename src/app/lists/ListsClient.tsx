@@ -39,7 +39,8 @@ import { DeleteListDialog } from '@/features/lists/components/DeleteListDialog';
 import { ListSettingsDialog } from '@/features/lists/components/ListSettingsDialog';
 import { ListTags } from '@/features/lists/components/ListTags';
 import { ShareListDialog } from '@/features/lists/components/ShareListDialog';
-import { LIST_TYPE_INFO, cardCount, formatListDate, money } from '@/features/lists/listText';
+import { LIST_TYPE_INFO, cardCount, formatListDate } from '@/features/lists/listText';
+import { useMoney } from '@/hooks/useMoney';
 import { LISTS_PAGE_SIZES, useListsIndex } from '@/features/lists/useListsIndex';
 import { LIST_NAME_MAX_LENGTH } from '@/utils/validationLimits';
 
@@ -330,6 +331,7 @@ interface ListCardProps {
 }
 
 const ListCard = ({ list, onAction }: ListCardProps) => {
+  const money = useMoney();
   const { summary } = list;
   const info = LIST_TYPE_INFO[list.type];
   const tracked = list.tracking !== 'off';
@@ -420,7 +422,7 @@ const ListCard = ({ list, onAction }: ListCardProps) => {
                 {info.cost}
               </Typography>
               <Typography variant="body2" color={valueColor} fontWeight="medium">
-                {money(isPlain ? summary.totalValue : summary.remainingValue)}
+                {money((isPlain ? summary.totalValue : summary.remainingValue) ?? 0)}
               </Typography>
             </Box>
             <Box sx={{ flex: 1, textAlign: 'right' }}>

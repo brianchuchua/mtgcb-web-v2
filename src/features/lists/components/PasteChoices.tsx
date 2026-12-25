@@ -7,6 +7,7 @@ import type { ListCardPrinting, ListPriceType, NamedListCardChoice } from '@/api
 import { NO_AUTOFILL } from '@/features/lists/noAutofill';
 import { choicePrintings, choiceReason } from '@/features/lists/pasteChoices';
 import { printingName, printingPrice } from '@/features/lists/printings';
+import { useMoney } from '@/hooks/useMoney';
 
 // What the owner picked for a line: 'any', a printing's card id, or nothing yet.
 export type PastePick = string | null;
@@ -61,6 +62,7 @@ interface PasteChoiceRowProps {
 }
 
 const PasteChoiceRow = ({ listId, choice, pick, onPick, priceType }: PasteChoiceRowProps) => {
+  const money = useMoney();
   const { data, isFetching } = useGetListPrintingsOfCardQuery({ listId, cardId: choice.cardId, priceType });
   const options = useMemo<Option[]>(
     () => [
@@ -114,7 +116,7 @@ const PasteChoiceRow = ({ listId, choice, pick, onPick, priceType }: PasteChoice
         }}
         renderOption={(props, option) => {
           const { key, ...rest } = props as React.HTMLAttributes<HTMLLIElement> & { key: string };
-          const price = option.printing ? printingPrice(option.printing) : null;
+          const price = option.printing ? printingPrice(option.printing, money) : null;
           const note = !option.printing
             ? 'Shown and priced as the cheapest printing'
             : matched.has(option.printing.cardId)

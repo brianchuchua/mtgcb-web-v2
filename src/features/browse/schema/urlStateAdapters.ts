@@ -1,5 +1,6 @@
 import { ParameterConfig, browseParameterSchema } from './parameterSchema';
 import { BrowseSearchParams, ColorFilter, ReleaseDateFilter, StatFilters } from '@/types/browse';
+import { PRICE_CURRENCY_KEY, statsPriceCurrency, withPriceCurrency } from '@/features/currency/priceFilterCurrency';
 
 const schemaToReduxKeyMap: Record<string, string> = {
   cardName: 'name',
@@ -297,8 +298,15 @@ function parseStatFilterParameter(state: any, key: string, searchParams: URLSear
       }
     });
 
-    if (Object.keys(statFilters).length > 0) {
-      state[key] = statFilters;
+    // The currency the price amounts were typed in. One the site does not have is dropped,
+    // and so is one with no price amount beside it.
+    const filters =
+      PRICE_CURRENCY_KEY in statFilters
+        ? withPriceCurrency(statFilters, statsPriceCurrency(statFilters))
+        : statFilters;
+
+    if (Object.keys(filters).length > 0) {
+      state[key] = filters;
     }
   }
 }

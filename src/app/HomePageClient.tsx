@@ -34,6 +34,7 @@ import { useGetPlatformStatisticsQuery } from '@/api/statistics/statisticsApi';
 import { PlatformStatisticsReady } from '@/api/statistics/types';
 import { Link } from '@/components/ui/link';
 import { useAuth } from '@/hooks/useAuth';
+import { useMoney } from '@/hooks/useMoney';
 
 const AuthenticatedHomePageClient = dynamic(() => import('./AuthenticatedHomePageClient'), {
   loading: () => (
@@ -216,6 +217,7 @@ const HeroButtons: React.FC<HeroButtonsProps> = ({ isMobile, theme, router }) =>
 };
 
 const HeroStats: React.FC<HeroStatsProps> = ({ theme }) => {
+  const money = useMoney();
   const { data, isLoading } = useGetPlatformStatisticsQuery();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -269,7 +271,7 @@ const HeroStats: React.FC<HeroStatsProps> = ({ theme }) => {
             color: 'success.main',
           }}
         >
-          {stats ? `$${Math.floor(stats.totalPlatformValue.usd).toLocaleString()}` : '$198,625,973'}
+          {money(stats ? Math.floor(stats.totalPlatformValue.usd) : 198625973, { whole: true })}
         </Typography>
         <Typography variant={isMobile ? 'body1' : 'body2'}>Total Value Tracked</Typography>
       </Box>

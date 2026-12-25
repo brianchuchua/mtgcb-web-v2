@@ -13,10 +13,10 @@ import {
   PrintLayout,
   SetPrintRow,
   cardFacts,
-  money,
   printedText,
   setsValue,
 } from '@/features/print/viewPrint';
+import { useMoney } from '@/hooks/useMoney';
 
 const DASH = '\u2014';
 
@@ -36,6 +36,7 @@ const corner = (qrUrl?: string | null): ReactNode =>
 // Cards on paper. Detailed is a row per card with the columns picked; Compact is the classic
 // set checklist, a box, a number and a name in three columns.
 export const CardsPrintout = ({ plan, layout, columns, showOwned, showNeed, ...top }: CardsPrintoutProps) => {
+  const money = useMoney();
   const prices = layout === 'detailed' && columns.price;
   const priced = prices && plan.total > 0;
 
@@ -44,7 +45,7 @@ export const CardsPrintout = ({ plan, layout, columns, showOwned, showNeed, ...t
       title={top.title}
       subtitle={top.subtitle}
       note={top.search}
-      facts={cardFacts(plan, { prices, priceType: top.priceType, printedOn: top.printedOn })}
+      facts={cardFacts(plan, { prices, priceType: top.priceType, printedOn: top.printedOn }, money)}
       corner={corner(top.qrUrl)}
       footnote={
         priced
@@ -77,6 +78,7 @@ interface CardsPrintoutProps extends SheetTop {
 }
 
 const DetailedCards = ({ plan, columns, showOwned, showNeed, priced }: DetailedProps) => {
+  const money = useMoney();
   const owned = showOwned && columns.owned;
   const need = showNeed && columns.need;
   const span =
@@ -195,6 +197,7 @@ const CompactRow = ({ row, withSet }: { row: CardPrintRow; withSet: boolean }) =
 // A page of sets on paper: one row per set, with how much of it is collected where the page
 // knows.
 export const SetsPrintout = ({ rows, collection, showValue, ...top }: SetsPrintoutProps) => {
+  const money = useMoney();
   const value = setsValue(rows);
   const valued = collection && showValue && value > 0;
   const facts: PrintFact[] = [

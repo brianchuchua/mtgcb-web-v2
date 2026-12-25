@@ -1271,6 +1271,89 @@ first user (`PrintListButton`, `ListPrintout`, `listPrint.ts`).
      blank iframes, which share the page's storage, and wiped the remembered layout mid-test.
    Tests: `src/features/print/__tests__/viewPrint.test.ts`, `tests/print/view-print.e2e.test.ts`.
 
+### Currency (built 2026-12-21)
+
+Plan and decisions: `mtgcb-api-v3/docs/currency-selector/PLAN.md`. Code: `src/utils/money.ts`,
+`src/hooks/useMoney.ts`, `src/hooks/useCurrency.ts`, `src/utils/currencies.ts`,
+`src/features/currency`. Strings: `src/features/currency/currencyText.ts`.
+
+Prices are stored in US dollars. The API sends US dollars and this app shows each price as USD
+times the day's rate. Nothing is converted on the server.
+
+1. **Every price on a page goes through one formatter.** A component calls `useMoney()` and
+   formats with what it returns, so it draws again when the currency or the rate changes. Code
+   that runs on a click (a printout, a pasted list) uses `formatMoney` from `utils/money.ts`.
+   Never type a `$` beside a number and never call `toFixed(2)` on a price. A price that must stay
+   in US dollars says so by using `formatUsd`.
+1a. **A store's own price is converted like any other, with no sign** (Brian, 2026-12-21). The buy
+   buttons on a card page and the three store price tables use `useMoney()`:
+   `Buy on TCGPlayer (€233.56)`. For a few hours they carried "≈"; Brian took it off again when
+   he marked the strings ("I changed my mind and don't want the ≈ anymore"). Do not bring it
+   back. `STORE_PRICE_NOTE` under the buttons, shown only in another currency, says vendors
+   charge US dollars and conversions are estimates.
+2. **What stays in US dollars, on purpose:** CSV exports, link preview images (`app/api/og`,
+   `utils/seo/listPreview.ts`), Patreon tiers and written copy.
+2a. **The home page's value buckets give their limits in the viewer's currency** (Brian,
+   2026-12-21: "Convert the currency for these too"). The API still cuts them at 1 and 20 US
+   dollars, so in euros the labels read like `Money Cards (€18.69+)` and move with the rate.
+   In US dollars they are `$20+`, `$1-19` and `<$1` as before.
+2b. **Currency wording Brian set when he marked the strings (2026-12-21):** conversions are
+   "estimates provided by third-parties"; the rate line is "1 USD = €0.93, exchange rate last
+   updated Dec 21, 2026."; an error that asks for a retry ends "Please try again later.".
+2c. **An amount is written the way the browser's language writes it** (Brian, 2026-12-24: "do
+   the local formats please", "with the browser's language"). `CurrencyState.locale` is the
+   browser's first language (`browserLocale` in `utils/money.ts`), so en-US reads
+   `IDR 16,569,000` and `€1,234.56`, id-ID reads `Rp 16.569.000`, de-DE reads `1.234,56 €`.
+   **US dollars are the exception: always `$1,234.56`, in every language** (Brian, same day:
+   "local formats for everything except USD, which we would fix as en-US"). Other languages
+   would have turned every dollar price into `US$1,234.56`, `USD 1,234.56` or `1.234,56 $`
+   for visitors who changed nothing. `formatMoneyIn` does this, so the fallback to dollars
+   with no rate is covered too. The server and the browser's first draw use en-US (`DEFAULT_LOCALE`) so
+   they match, then the page draws again in the browser's language. Nobody sees that first
+   draw today, because no page draws a price on the server: prices come from the API once the
+   page is running (checked 2026-12-24; `currency.e2e` watches a reload for a US-style price).
+   A page that starts drawing prices on the server would flash the US format, and the fix
+   then is for the server to read the currency from a cookie and the language from
+   `Accept-Language`. That is why the locale is
+   passed to `formatMoneyIn` from the state a component holds and never read from the shared
+   one. Brian does not want other localization for now (walk sheet, 2026-12-24), so these are
+   still written the US way: counts and other plain numbers, dates, an amount typed into
+   a filter or goal rule (`typedAmount`, the digits as typed), CSV exports, link previews. A
+   test that reads a price in a currency other than US dollars should not assume the sign
+   comes first unless its locale is en-US.
+3. **With no usable rate the site shows US dollars and says so.** `activeConversion` falls back
+   to USD when the chosen currency has no rate, or the rates could not be read, and
+   `CurrencyNote` says which. Never show a number in a currency without its rate.
+4. **The setting is on the account when logged in, in this browser when not.** `useCurrency`
+   writes both; on login the account wins (`CurrencySync`). New user settings go in the backend,
+   not in localStorage (Brian, 2026-12-21). The keys here are `mtgcb-currency` and
+   `mtgcb-exchange-rates` (the last rates read, so a reload does not flash dollars).
+5. **The site never guesses a currency and never asks about one.** Everyone starts in US
+   dollars and finds the picker themselves (Brian, 2026-12-24: "Let's actually remove the
+   detection and pop-up. We'll let them discover the feature and change it on their own").
+   A bar that asked once, from the browser language's region, was built and taken out. Do not
+   bring back detection by language or by IP without asking him. The browser's language is
+   still read, but only for how an amount is written (2c).
+6. **The picker is in two places:** the account page and the "Price Settings" group of every
+   settings panel (`priceGroupCurrency.tsx`, the group's `extra`).
+7. **A typed price amount keeps the currency it was typed in**
+   (`features/currency/priceFilterCurrency.ts`). A price filter carries it in the `stats` URL
+   parameter as `priceCurrency=EUR`, so a shared link means the same amount to everyone, and a
+   link with none is US dollars. A goal's price rule carries it as
+   `searchCriteria.conditions.priceCurrency`. The first amount typed takes the currency prices are
+   shown in; amounts already there keep theirs, also when the viewer changes currency. The API
+   does the converting. A caption under the amounts names the currency unless everything is in
+   US dollars. Goal rule text shows the rule's own currency (`typedAmount`).
+8. **The currency list is copied in three repos:** `src/utils/currencies.ts` here,
+   `src/features/currency/currencies.ts` in the API and `src/config/currencies.ts` in mtgcb-jobs.
+   Change all three together.
+
+Tests: `src/utils/money.test.ts`, `src/utils/currencies.test.ts`,
+`src/features/currency/__tests__/`, `tests/account/currency.e2e.test.ts`,
+`tests/account/currency-amounts.e2e.test.ts`. The Playwright specs mock the account's currency:
+the local test accounts are shared with every other spec, and one of them in euros breaks their
+`$` checks.
+
 ### Import chunker card-identity map (KEEP IN SYNC WITH API)
 
 `src/utils/import/csvChunker.ts` splits a collection import into 500-row chunks and **must group every row of the same card (foil + non-foil + etched) into the same chunk** — otherwise the API's `replace`-mode upsert overwrites the card across chunks and silently drops a finish. It does this by grouping on each format's card-identity columns (`FORMAT_IDENTITY` + the `custom` mapping logic).
