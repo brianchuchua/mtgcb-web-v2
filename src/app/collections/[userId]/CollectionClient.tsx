@@ -24,6 +24,8 @@ import { SearchDescription } from '@/components/browse/SearchDescription';
 import { CollectionHeader } from '@/components/collections/CollectionHeader';
 import { CollectionSetDisplay } from '@/components/collections/CollectionSetDisplay';
 import CompletionConfetti from '@/components/collections/CompletionConfetti';
+import { CollectionEffectLayer } from '@/features/effects/CollectionEffectLayer';
+import { EffectSwitchButton } from '@/features/effects/EffectSwitchButton';
 import { InvalidShareLinkBanner } from '@/components/collections/InvalidShareLinkBanner';
 import MassEntryConfirmDialog from '@/components/collections/MassEntryConfirmDialog';
 import MassEntryPanel, { MassEntryFormData } from '@/components/collections/MassEntryPanel';
@@ -479,6 +481,7 @@ export const CollectionClient: React.FC<CollectionClientProps> = ({ userId }) =>
   return (
     <>
       <CompletionConfetti show={showConfetti} recycle={recycleConfetti} onComplete={handleConfettiComplete} />
+      <CollectionEffectLayer userId={userId} />
       {!hasInvalidShareLink && <SharedCollectionBanner username={username || 'User'} userId={userId} />}
 
       {(collectionSummary || isLoading) && (
@@ -502,6 +505,7 @@ export const CollectionClient: React.FC<CollectionClientProps> = ({ userId }) =>
 
       <Pagination
         {...paginationProps}
+        effectSwitch={<EffectSwitchButton userId={userId} />}
         additionalAction={
           isOwnCollection && (
             <Stack direction="row" spacing={0.5}>

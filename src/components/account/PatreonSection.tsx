@@ -24,6 +24,7 @@ import { useUpdateUserMutation } from '@/api/user/userApi';
 import { CustomCard } from '@/components/patrons/CustomCard';
 import { Notice, noticeActionSx } from '@/components/ui/Notice';
 import { Button } from '@/components/ui/button';
+import { CollectionEffectSettings } from '@/features/effects/CollectionEffectSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { SEARCH_TEXT_MAX_LENGTH } from '@/utils/validationLimits';
 
@@ -211,6 +212,7 @@ export const PatreonSection = () => {
   const isLinked = patreonData?.data?.linked || false;
   const currentTier = patreonData?.data?.currentTier;
   const highestTier = patreonData?.data?.highestTier;
+  const canUseEffects = patreonData?.data?.canUseEffects || false;
 
   return (
     <Box>
@@ -460,6 +462,14 @@ export const PatreonSection = () => {
             </Button>
           </Box>
         </Box>
+      )}
+
+      {canUseEffects && user && <CollectionEffectSettings key={user.userId} saved={user.collectionEffect ?? null} />}
+      {!canUseEffects && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }} data-testid="collection-effect-teaser">
+          Anyone who has ever been a patron at any tier and links their Patreon account can add a cosmetic effect of
+          falling snow to their collection.
+        </Typography>
       )}
 
       {/* Disconnect Confirmation Dialog */}

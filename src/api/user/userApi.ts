@@ -1,5 +1,6 @@
 import { mtgcbApi } from '@/api/mtgcbApi';
 import { ApiResponse } from '@/api/types/apiTypes';
+import type { CollectionEffect } from '@/features/effects/effects';
 
 interface UpdateUserData {
   userId: number;
@@ -14,6 +15,7 @@ interface UpdateUserRequest {
   hideCollectionValue?: boolean;
   draftCubeVariant?: 'standard' | 'two-uncommon';
   currency?: string;
+  collectionEffect?: CollectionEffect | null;
   showAsPatreonSupporter?: boolean;
   patreonCardId?: string | null;
   patreonCardColor?: 'white' | 'blue' | 'black' | 'red' | 'green' | 'gold' | 'colorless' | null;
@@ -28,12 +30,14 @@ export const userApi = mtgcbApi.injectEndpoints({
         body: data,
       }),
       invalidatesTags: (result, error, arg) => {
-        const tags: Array<'Auth' | 'PatreonSupporters' | 'CostToComplete' | { type: 'Sets'; id: string }> = ['Auth'];
+        const tags: Array<'Auth' | 'CollectionEffect' | 'PatreonSupporters' | 'CostToComplete' | { type: 'Sets'; id: string }> = ['Auth'];
 
         // If updating showAsPatreonSupporter or card selection, also invalidate the supporters list
         if (arg.showAsPatreonSupporter !== undefined || arg.patreonCardId !== undefined || arg.patreonCardColor !== undefined) {
           tags.push('PatreonSupporters');
         }
+
+        if (arg.collectionEffect !== undefined) tags.push('CollectionEffect');
 
         // If updating draft cube variant, invalidate cost-to-complete cache and user's sets cache
         if (arg.draftCubeVariant !== undefined && result?.data?.userId) {

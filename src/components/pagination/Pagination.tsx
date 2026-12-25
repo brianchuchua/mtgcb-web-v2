@@ -73,6 +73,7 @@ const Pagination: React.FC<PaginationProps> = ({
   sortOptions = [],
   print,
   printTitle,
+  effectSwitch,
 }) => {
   const theme = useTheme();
   const [localCurrentPage, setLocalCurrentPage] = useState(currentPage);
@@ -206,6 +207,7 @@ const Pagination: React.FC<PaginationProps> = ({
                       hideSettingsPanel={hideSettingsPanel}
                       print={print}
                       printTitle={printTitle}
+                      effectSwitch={effectSwitch}
                       isLoading={isLoading}
                     />
                   </RightControlsGroup>
@@ -271,6 +273,7 @@ const Pagination: React.FC<PaginationProps> = ({
                       hideSettingsPanel={hideSettingsPanel}
                       print={print}
                       printTitle={printTitle}
+                      effectSwitch={effectSwitch}
                       isLoading={isLoading}
                     />
                   </RightControlsGroup>
@@ -372,6 +375,7 @@ const Pagination: React.FC<PaginationProps> = ({
               // This copy is hidden on small screens, where the row above has the button.
               print={isSmallScreen ? undefined : print}
               printTitle={printTitle}
+              effectSwitch={isSmallScreen ? undefined : effectSwitch}
               isLoading={isLoading}
             />
           </RightSection>
@@ -427,6 +431,8 @@ export interface PaginationProps {
   // What the page is showing, for the Print button beside the gear. Absent: no button.
   print?: PrintSource;
   printTitle?: string;
+  // The button that turns a collection's effect off, beside the print button.
+  effectSwitch?: React.ReactNode;
 }
 
 Pagination.displayName = 'Pagination';
@@ -702,6 +708,7 @@ interface PageSizeControlProps {
   hideSettingsPanel?: boolean;
   print?: PrintSource;
   printTitle?: string;
+  effectSwitch?: React.ReactNode;
   isLoading?: boolean;
 }
 
@@ -722,6 +729,7 @@ const PageSizeControl: React.FC<PageSizeControlProps> = ({
   hideSettingsPanel = false,
   print,
   printTitle,
+  effectSwitch,
   isLoading = false,
 }) => {
   const defaultCardSettingGroups = useCardSettingGroups(viewMode);
@@ -770,6 +778,8 @@ const PageSizeControl: React.FC<PageSizeControlProps> = ({
           <PrintViewButton source={print} title={printTitle} disabled={isLoading} />
         </Box>
       )}
+
+      {effectSwitch}
 
       {!hideSettingsPanel && (
         <Box sx={{ ml: print ? 0 : 1 }}>

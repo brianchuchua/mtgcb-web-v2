@@ -1,3 +1,5 @@
+import type { CollectionEffect } from '@/features/effects/effects';
+
 export interface LoginRequest {
   username: string;
   password: string;
@@ -28,6 +30,7 @@ export interface UserData {
   draftCubeVariant?: 'standard' | 'two-uncommon';
   // The currency prices are shown in. Three capital letters, 'USD' unless the user picked one.
   currency?: string;
+  collectionEffect?: CollectionEffect | null;
   showAsPatreonSupporter?: boolean;
   patreonCardId?: string | null;
   patreonCardColor?: 'white' | 'blue' | 'black' | 'red' | 'green' | 'gold' | 'colorless' | null;

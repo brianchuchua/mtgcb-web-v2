@@ -21,6 +21,8 @@ import { Notice, noticeActionSx } from '@/components/ui/Notice';
 import Breadcrumbs from '@/components/ui/breadcrumbs';
 import { useShareTokenContext } from '@/contexts/ShareTokenContext';
 import PrivacyErrorBanner from '@/features/browse/views/PrivacyErrorBanner';
+import { CollectionEffectLayer } from '@/features/effects/CollectionEffectLayer';
+import { EffectSwitchButton } from '@/features/effects/EffectSwitchButton';
 import { useIncludeLists } from '@/features/lists/useListsDisplay';
 import { useAuth } from '@/hooks/useAuth';
 import { usePriceType } from '@/hooks/usePriceType';
@@ -271,14 +273,19 @@ export default function CollectionCardClient({ userId, cardId, cardSlug }: Colle
     <Box>
       {!hasInvalidShareLink && <SharedCollectionBanner username={username || 'User'} userId={userId} />}
 
-      <Breadcrumbs
-        items={[
-          { label: 'Home', href: '/' },
-          { label: 'Collection', href: getCollectionUrl({ userId }) },
-          { label: 'Cards', href: getCollectionUrl({ userId, contentType: 'cards' }) },
-          { label: cardName },
-        ]}
-      />
+      <CollectionEffectLayer userId={userId} />
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+        <Breadcrumbs
+          sx={{ flex: 1, minWidth: 0 }}
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Collection', href: getCollectionUrl({ userId }) },
+            { label: 'Cards', href: getCollectionUrl({ userId, contentType: 'cards' }) },
+            { label: cardName },
+          ]}
+        />
+        <EffectSwitchButton userId={userId} />
+      </Box>
 
       {card?.deprecated === true && (
         <Notice

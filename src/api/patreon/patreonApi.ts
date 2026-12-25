@@ -17,7 +17,7 @@ export const patreonApi = mtgcbApi.injectEndpoints({
         url: 'patreon/disconnect',
         method: 'DELETE',
       }),
-      invalidatesTags: ['Patreon', 'Auth', 'PatreonSupporters'],
+      invalidatesTags: ['Patreon', 'Auth', 'PatreonSupporters', 'CollectionEffect'],
     }),
   }),
   overrideExisting: false,

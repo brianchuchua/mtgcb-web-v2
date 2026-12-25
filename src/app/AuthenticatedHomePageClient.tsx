@@ -33,6 +33,8 @@ import { useGetHomeStatisticsQuery } from '@/api/statistics/statisticsApi';
 import { HomeStatisticsData } from '@/api/statistics/types';
 import { Notice, noticeActionSx } from '@/components/ui/Notice';
 import { useDisplaySettings } from '@/contexts/DisplaySettingsContext';
+import { CollectionEffectLayer } from '@/features/effects/CollectionEffectLayer';
+import { EffectSwitchButton } from '@/features/effects/EffectSwitchButton';
 import { useAuth } from '@/hooks/useAuth';
 import { useMoney, useShownCurrency } from '@/hooks/useMoney';
 import { BASE_CURRENCY } from '@/utils/money';
@@ -69,7 +71,9 @@ export default function AuthenticatedHomePageClient() {
   const hasCollectionData = stats.collectionOverview.totalCardsCollected > 0;
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 4 }}>
+    // No background of its own: it would cover an effect that falls below the cards.
+    <Box sx={{ minHeight: '100vh', pb: 4 }}>
+      {user && <CollectionEffectLayer userId={user.userId} />}
       <WelcomeSection user={user} stats={stats} isMobile={isMobile} isNewUser={isNewUser} />
       <ActionButtonsSection router={router} isMobile={isMobile} userId={user?.userId} />
       {!hasCollectionData && (
@@ -113,13 +117,16 @@ const WelcomeSection: React.FC<WelcomeSectionProps> = ({ user, stats, isMobile, 
   return (
     <Container maxWidth="lg" sx={{ pt: 4, pb: 2 }}>
       <Stack spacing={3}>
-        <Box>
-          <Typography variant={isMobile ? 'h5' : 'h4'} fontWeight="bold">
-            {isNewUser ? 'Welcome' : 'Welcome back'}, {user?.username}!
-          </Typography>
-          <Typography variant="body1" color="text.secondary">
-            {isNewUser ? "Let's get started with your collection" : "Here's your collection overview"}
-          </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+          <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+            <Typography variant={isMobile ? 'h5' : 'h4'} fontWeight="bold">
+              {isNewUser ? 'Welcome' : 'Welcome back'}, {user?.username}!
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              {isNewUser ? "Let's get started with your collection" : "Here's your collection overview"}
+            </Typography>
+          </Box>
+          {user && <EffectSwitchButton userId={user.userId} />}
         </Box>
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>

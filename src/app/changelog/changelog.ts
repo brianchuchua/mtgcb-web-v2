@@ -15,6 +15,15 @@ interface ChangelogData {
 const changelogData: ChangelogData = {
   releases: [
     {
+      date: '2026-12-25',
+      version: '1.46.0',
+      changes: [
+        'Added an optional, cosmetic snowfall effect for accounts that have ever supported the site on Patreon',
+        'Fixed re-syncing with Patreon lowering your highest tier',
+      ],
+      type: 'feature',
+    },
+    {
       date: '2026-12-24',
       version: '1.45.0',
       changes: [

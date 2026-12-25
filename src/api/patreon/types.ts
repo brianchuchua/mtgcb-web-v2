@@ -9,6 +9,8 @@ export interface PatreonTier {
 
 export interface PatreonStatusData {
   linked: boolean;
+  // Ever a patron, by tier, gift or payment.
+  canUseEffects?: boolean;
   currentTier?: PatreonTier | null;
   highestTier?: PatreonTier | null;
 }

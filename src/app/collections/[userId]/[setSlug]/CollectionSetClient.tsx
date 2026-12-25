@@ -21,6 +21,8 @@ import { SearchDescription } from '@/components/browse/SearchDescription';
 import { CollectionHeader } from '@/components/collections/CollectionHeader';
 import { CollectionProgressBar } from '@/components/collections/CollectionProgressBar';
 import CompletionConfetti from '@/components/collections/CompletionConfetti';
+import { CollectionEffectLayer } from '@/features/effects/CollectionEffectLayer';
+import { EffectSwitchButton } from '@/features/effects/EffectSwitchButton';
 import { DeprecatedCardsBanner } from '@/components/collections/DeprecatedCardsBanner';
 import { InvalidShareLinkBanner } from '@/components/collections/InvalidShareLinkBanner';
 import MassEntryConfirmDialog from '@/components/collections/MassEntryConfirmDialog';
@@ -671,6 +673,7 @@ export const CollectionSetClient: React.FC<CollectionSetClientProps> = ({ userId
   return (
     <Box>
       <CompletionConfetti show={showConfetti} recycle={recycleConfetti} onComplete={handleConfettiComplete} />
+      <CollectionEffectLayer userId={userId} />
       {!hasInvalidShareLink && <SharedCollectionBanner username={username || 'User'} userId={userId} />}
       {isOwnCollection && set?.id && <DeprecatedCardsBanner userId={userId} setId={parseInt(set.id)} />}
 
@@ -836,6 +839,7 @@ export const CollectionSetClient: React.FC<CollectionSetClientProps> = ({ userId
         parentSet={parentSet}
         currentPath={pathname}
         printTitle={set?.name}
+        effectSwitch={<EffectSwitchButton userId={userId} />}
         userId={String(userId)}
         goalId={selectedGoalId ? String(selectedGoalId) : undefined}
         additionalAction={

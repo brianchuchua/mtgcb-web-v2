@@ -1354,6 +1354,43 @@ Tests: `src/utils/money.test.ts`, `src/utils/currencies.test.ts`,
 the local test accounts are shared with every other spec, and one of them in euros breaks their
 `$` checks.
 
+### Collection effects (built 2026-12-24)
+
+Falling snow on a patron's collection, for everyone who visits it. Code: `src/features/effects`,
+`src/api/effects`. The API decides who may have one (its CLAUDE.md, "Collection effects"). Snow is the
+first of a set that may follow the colors of mana, so names say "effect", not "snow".
+
+1. **The owner picks whether it falls above or under the cards, and it starts above** (Brian,
+   2026-12-25: "it looks cool"). It is one canvas on the body: `z-index` 1000 for `layer: 'above'`,
+   which is over the cards and under the top bar, the side menu and dialogs, or -1 for `'under'`, where
+   cards, panels and filled buttons cover it. It takes no clicks and is not printed.
+2. **What it costs is pixels times frames.** The engine draws one pixel per CSS pixel at 30 frames a
+   second. On the real page with a slowed CPU that was about 30 ms of work a second under the cards (Heavy
+   above them adds about 50 to the page's own work, under them about 20), where
+   `react-confetti` was 145 to 475 and `react-snowfall` 120 to 281. Do not raise the resolution or the
+   frame rate, or swap in a library, without measuring again. On a device that cannot keep up it halves
+   the pieces, then stops (`paceWatch.ts`).
+3. **An effect is data** (`effectPieces.ts`): kinds of piece with a size, speed, sway, opacity and
+   perhaps a sprite. A new one also needs its options in `effects.ts` and the API's list.
+4. **The switch is about the person looking**, so it is in the browser and not on the account
+   (`effectsSwitch.ts`, localStorage `mtgcb-effects`). It covers every effect. Someone whose system asks
+   for less motion starts with effects off and can turn them on. The button must stay in plain sight on
+   every page with an effect (WCAG 2.2.2): `EffectSwitchButton`, in the paging bar (`effectSwitch` on
+   `Pagination`), beside the breadcrumbs on a card page and beside the welcome on the home page.
+5. **It is on the collection, its set pages and its card pages**, public or by share link, and on the
+   owner's own logged-in home page (Brian, 2026-12-25). Not on lists, goals, edit cards or Browse. The
+   home page has no background of its own, since that would cover an effect below the cards.
+6. **The owner's setting is in the Patreon section of the account page** and starts at None. Each change
+   saves by itself with no success toast ("too noisy"); only a failed save says so.
+6a. **Wording Brian set on 2026-12-25:** the amount is labelled "Intensity" and the two positions are
+   "Above cards" and "Below cards" (never "under"; the code and the API keep `amount` and `'under'`). A
+   setting that could not be saved reads "Could not save your ... Please try again later.", as the currency
+   one does.
+7. **The endpoint is `/collection/<userId>/effect` and not under `/users`**: `appendShareToken` leaves
+   the share token off any URL holding "/user".
+
+Tests: `src/features/effects/__tests__/effects.test.ts`, `tests/effects/collection-effect.e2e.test.ts`.
+
 ### Import chunker card-identity map (KEEP IN SYNC WITH API)
 
 `src/utils/import/csvChunker.ts` splits a collection import into 500-row chunks and **must group every row of the same card (foil + non-foil + etched) into the same chunk** — otherwise the API's `replace`-mode upsert overwrites the card across chunks and silently drops a finish. It does this by grouping on each format's card-identity columns (`FORMAT_IDENTITY` + the `custom` mapping logic).
