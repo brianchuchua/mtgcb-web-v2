@@ -47,6 +47,10 @@ async function expectFits(page: Page) {
 }
 
 test.describe('A list on a phone', () => {
+  // One at a time: every test clears this file's lists before it starts. Not 'serial', so one
+  // failure does not skip the rest.
+  test.describe.configure({ mode: 'default' });
+
   test.beforeEach(async ({ context, request }) => {
     test.skip(!getLocalTestJwt(), 'E2E_TEST_JWT_1337 not set');
     await authenticateAsLocalTestUser(context);

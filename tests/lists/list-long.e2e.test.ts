@@ -72,6 +72,10 @@ async function openInMyOrder(page: Page, listId: number) {
 }
 
 test.describe('A long list', () => {
+  // One at a time: every test clears this file's lists before it starts. Not 'serial', so one
+  // failure does not skip the rest.
+  test.describe.configure({ mode: 'default' });
+
   test.beforeEach(async ({ context, request }) => {
     test.skip(!getLocalTestJwt(), 'E2E_TEST_JWT_1337 not set');
     await authenticateAsLocalTestUser(context);
@@ -88,11 +92,12 @@ test.describe('A long list', () => {
     await page.goto(`/lists/${list.id}`);
     await expect(rows(page).first()).toBeVisible();
     await expect(table(page)).toHaveAttribute('data-virtual', 'true');
-    const drawn = await rows(page).count();
-    expect(drawn).toBeGreaterThan(8);
-    expect(drawn).toBeLessThan(COUNT / 2);
+    // The first row is drawn a moment before the rest.
+    await expect.poll(() => rows(page).count()).toBeGreaterThan(8);
+    const drawn = await drawnIds(page);
+    expect(drawn.length).toBeLessThan(COUNT / 2);
     // The rows drawn are the first ones, in the API's order.
-    expect(await drawnIds(page)).toEqual(order.slice(0, drawn));
+    expect(drawn).toEqual(order.slice(0, drawn.length));
     // The page is as tall as the whole list, so the scroll bar is honest.
     const tall = await page.evaluate(() => document.documentElement.scrollHeight);
     expect(tall).toBeGreaterThan(COUNT * 60);
