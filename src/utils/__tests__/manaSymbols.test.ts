@@ -1,4 +1,4 @@
-import { getManaSymbolClasses, getManaSymbolName, parseSymbolText } from '../manaSymbols';
+import { getManaSymbolClasses, getManaSymbolName, parseSymbolText, symbolsAsLetters } from '../manaSymbols';
 
 describe('getManaSymbolClasses', () => {
   it.each([
@@ -72,5 +72,14 @@ describe('parseSymbolText', () => {
 
   it('returns plain text untouched', () => {
     expect(parseSymbolText('Flying')).toEqual([{ type: 'text', text: 'Flying' }]);
+  });
+});
+
+describe('symbolsAsLetters', () => {
+  it('drops the braces and keeps a hybrid readable', () => {
+    expect(symbolsAsLetters('{X}{R}{R}')).toBe('XRR');
+    expect(symbolsAsLetters('{1}{U/R}')).toBe('1(U/R)');
+    expect(symbolsAsLetters('{1}{B/P} // {10}{G}')).toBe('1(B/P) // 10G');
+    expect(symbolsAsLetters('')).toBe('');
   });
 });

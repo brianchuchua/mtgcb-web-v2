@@ -95,6 +95,10 @@ export const getManaSymbolName = (symbol: string): string => {
   return symbol;
 };
 
+/** "{1}{W}{U}" as plain letters, "1WU". A hybrid keeps its slash in parentheses: "1(U/R)". */
+export const symbolsAsLetters = (text: string): string =>
+  text.replace(/\{([^{}]+)\}/g, (_match, symbol: string) => (symbol.includes('/') ? `(${symbol})` : symbol));
+
 export type SymbolTextPart = { type: 'text'; text: string } | { type: 'symbol'; symbol: string; classes: string[] };
 
 /**

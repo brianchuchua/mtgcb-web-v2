@@ -15,6 +15,15 @@ interface ChangelogData {
 const changelogData: ChangelogData = {
   releases: [
     {
+      date: '2026-12-26',
+      version: '1.47.0',
+      changes: [
+        'Added mana cost, color, and color identity to printed checklists',
+        'Added advanced options for regular or foil copies for printed checklists',
+      ],
+      type: 'feature',
+    },
+    {
       date: '2026-12-25',
       version: '1.46.0',
       changes: [

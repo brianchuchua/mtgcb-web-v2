@@ -1,6 +1,7 @@
 import { PRINT_STAR, printPriceFootnote } from '@/components/print/priceNote';
 import { ReactNode } from 'react';
 import { PrintQrCode } from '@/components/print/PrintQrCode';
+import { PrintSymbols } from '@/components/print/PrintSymbols';
 import { PrintCheckBox, PrintFact, PrintSheet } from '@/components/print/PrintSheet';
 import {
   CardPrintPlan,
@@ -9,10 +10,14 @@ import {
   PRINT_PRICE_NOTE,
   PRINT_QR_CAPTION,
   PriceType,
+  PrintColorsAs,
   PrintColumns,
+  PrintFinish,
   PrintLayout,
   SetPrintRow,
   cardFacts,
+  oneOfEach,
+  priceHeading,
   printedText,
   setsValue,
 } from '@/features/print/viewPrint';
@@ -35,8 +40,9 @@ const corner = (qrUrl?: string | null): ReactNode =>
 
 // Cards on paper. Detailed is a row per card with the columns picked; Compact is the classic
 // set checklist, a box, a number and a name in three columns.
-export const CardsPrintout = ({ plan, layout, columns, showOwned, showNeed, ...top }: CardsPrintoutProps) => {
+export const CardsPrintout = ({ plan, layout, columns, showOwned, showNeed, finish, colorsAs, ...top }: CardsPrintoutProps) => {
   const money = useMoney();
+  const letters = colorsAs === 'text';
   const prices = layout === 'detailed' && columns.price;
   const priced = prices && plan.total > 0;
 
@@ -45,7 +51,7 @@ export const CardsPrintout = ({ plan, layout, columns, showOwned, showNeed, ...t
       title={top.title}
       subtitle={top.subtitle}
       note={top.search}
-      facts={cardFacts(plan, { prices, priceType: top.priceType, printedOn: top.printedOn }, money)}
+      facts={cardFacts(plan, { prices, priceType: top.priceType, printedOn: top.printedOn, finish }, money)}
       corner={corner(top.qrUrl)}
       footnote={
         priced
@@ -60,9 +66,17 @@ export const CardsPrintout = ({ plan, layout, columns, showOwned, showNeed, ...t
       {plan.count === 0 ? (
         <p className="print-empty">No cards to print.</p>
       ) : layout === 'compact' ? (
-        <CompactCards plan={plan} />
+        <CompactCards plan={plan} color={columns.color} letters={letters} />
       ) : (
-        <DetailedCards plan={plan} columns={columns} showOwned={showOwned} showNeed={showNeed} priced={priced} />
+        <DetailedCards
+          plan={plan}
+          columns={columns}
+          showOwned={showOwned}
+          showNeed={showNeed}
+          priced={priced}
+          finish={finish}
+          letters={letters}
+        />
       )}
     </PrintSheet>
   );
@@ -75,14 +89,28 @@ interface CardsPrintoutProps extends SheetTop {
   // The search came with someone's quantities, and with a goal's.
   showOwned: boolean;
   showNeed: boolean;
+  finish: PrintFinish;
+  colorsAs: PrintColorsAs;
 }
 
-const DetailedCards = ({ plan, columns, showOwned, showNeed, priced }: DetailedProps) => {
+const DetailedCards = ({ plan, columns, showOwned, showNeed, priced, finish, letters }: DetailedProps) => {
   const money = useMoney();
   const owned = showOwned && columns.owned;
   const need = showNeed && columns.need;
   const span =
-    2 + [columns.number, plan.setOnRows, columns.rarity, columns.type, owned, need, columns.price].filter(Boolean).length;
+    2 +
+    [
+      columns.number,
+      plan.setOnRows,
+      columns.manaCost,
+      columns.color,
+      columns.colorIdentity,
+      columns.rarity,
+      columns.type,
+      owned,
+      need,
+      columns.price,
+    ].filter(Boolean).length;
 
   return (
     <table className="print-table print-tight" data-testid="print-table" data-layout="detailed">
@@ -92,11 +120,14 @@ const DetailedCards = ({ plan, columns, showOwned, showNeed, priced }: DetailedP
           {columns.number && <th>No.</th>}
           <th className="print-wide">Card</th>
           {plan.setOnRows && <th>Set</th>}
+          {columns.manaCost && <th>Mana cost</th>}
+          {columns.color && <th>Color</th>}
+          {columns.colorIdentity && <th>Color identity</th>}
           {columns.rarity && <th>Rarity</th>}
           {columns.type && <th>Type</th>}
           {owned && <th>Owned</th>}
           {need && <th>Need</th>}
-          {columns.price && <th className="print-num">Price</th>}
+          {columns.price && <th className="print-num">{priceHeading(finish)}</th>}
         </tr>
       </thead>
       <tbody>
@@ -110,6 +141,21 @@ const DetailedCards = ({ plan, columns, showOwned, showNeed, priced }: DetailedP
                 {columns.number && <td className="print-muted print-nowrap">{row.number}</td>}
                 <td className="print-strong">{row.name}</td>
                 {plan.setOnRows && <td className="print-muted">{row.setName}</td>}
+                {columns.manaCost && (
+                  <td data-testid="print-mana-cost">
+                    <PrintSymbols text={row.manaCost} letters={letters} />
+                  </td>
+                )}
+                {columns.color && (
+                  <td data-testid="print-color">
+                    <PrintSymbols text={row.color} letters={letters} />
+                  </td>
+                )}
+                {columns.colorIdentity && (
+                  <td data-testid="print-color-identity">
+                    <PrintSymbols text={row.colorIdentity} letters={letters} />
+                  </td>
+                )}
                 {columns.rarity && <td className="print-muted print-nowrap">{row.rarity}</td>}
                 {columns.type && <td className="print-muted">{row.type}</td>}
                 {owned && (
@@ -124,7 +170,7 @@ const DetailedCards = ({ plan, columns, showOwned, showNeed, priced }: DetailedP
                 )}
                 {columns.price && (
                   <td className="print-num" data-testid="print-price">
-                    {row.price === null ? DASH : `${money(row.price)}${row.otherPriceType ? PRINT_STAR : ''}`}
+                    {row.price === null ? DASH : `${money(row.price)}${row.otherPriceType ? PRINT_STAR : ''}${row.foilPrice ? ' foil' : ''}`}
                   </td>
                 )}
               </tr>
@@ -135,7 +181,7 @@ const DetailedCards = ({ plan, columns, showOwned, showNeed, priced }: DetailedP
           <tr className="print-total" data-testid="print-total">
             <td />
             <td colSpan={span - 2}>
-              {plan.count.toLocaleString('en-US')} {plan.count === 1 ? 'card' : 'cards'}, one of each
+              {plan.count.toLocaleString('en-US')} {plan.count === 1 ? 'card' : 'cards'}, {oneOfEach(finish)}
             </td>
             <td className="print-num">{money(plan.total)}</td>
           </tr>
@@ -151,6 +197,8 @@ interface DetailedProps {
   showOwned: boolean;
   showNeed: boolean;
   priced: boolean;
+  finish: PrintFinish;
+  letters: boolean;
 }
 
 const GroupRows = ({ heading, span, children }: { heading: string | null; span: number; children: ReactNode }) => (
@@ -164,7 +212,7 @@ const GroupRows = ({ heading, span, children }: { heading: string | null; span: 
   </>
 );
 
-const CompactCards = ({ plan }: { plan: CardPrintPlan }) => (
+const CompactCards = ({ plan, color, letters }: { plan: CardPrintPlan; color: boolean; letters: boolean }) => (
   <div data-testid="print-table" data-layout="compact">
     {plan.groups.map((group, index) => (
       <div key={group.setName ?? index} className="print-compact-group">
@@ -175,7 +223,7 @@ const CompactCards = ({ plan }: { plan: CardPrintPlan }) => (
         )}
         <div className="print-compact">
           {group.rows.map((row) => (
-            <CompactRow key={row.id} row={row} withSet={plan.setOnRows} />
+            <CompactRow key={row.id} row={row} withSet={plan.setOnRows} color={color} letters={letters} />
           ))}
         </div>
       </div>
@@ -183,7 +231,7 @@ const CompactCards = ({ plan }: { plan: CardPrintPlan }) => (
   </div>
 );
 
-const CompactRow = ({ row, withSet }: { row: CardPrintRow; withSet: boolean }) => (
+const CompactRow = ({ row, withSet, color, letters }: CompactRowProps) => (
   <div className="print-compact-row" data-testid="print-row" data-done={row.done ? 'true' : undefined}>
     <PrintCheckBox checked={row.done} />
     <span className="print-compact-number">{row.number}</span>
@@ -191,8 +239,20 @@ const CompactRow = ({ row, withSet }: { row: CardPrintRow; withSet: boolean }) =
       {row.name}
       {withSet && <span className="print-compact-set"> {row.setName}</span>}
     </span>
+    {color && (
+      <span className="print-compact-color" data-testid="print-color">
+        <PrintSymbols text={row.color} letters={letters} />
+      </span>
+    )}
   </div>
 );
+
+interface CompactRowProps {
+  row: CardPrintRow;
+  withSet: boolean;
+  color: boolean;
+  letters: boolean;
+}
 
 // A page of sets on paper: one row per set, with how much of it is collected where the page
 // knows.

@@ -5,6 +5,20 @@ import { createPortal } from 'react-dom';
 import { printCss } from '@/components/print/printCss';
 import { finishPrinting, usePrintJob } from '@/components/print/usePrint';
 
+// A slow or blocked font must not keep the print window from opening.
+const FONT_WAIT_MS = 3000;
+
+// `fonts.ready` only waits for fonts the page has started to load, and nothing starts one for
+// the print root while it is hidden: mana symbols printed blank unless the page showed some.
+const fontsReady = async (): Promise<void> => {
+  if (!document.fonts) return;
+  const symbols = document.querySelector('[data-print-root] .ms') ? document.fonts.load('16px Mana') : Promise.resolve();
+  await Promise.race([
+    Promise.all([symbols, document.fonts.ready]).catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS)),
+  ]);
+};
+
 // Mounted once, in the root layout. When something calls printDocument() it draws that job
 // for paper and opens the browser's print window.
 //
@@ -28,8 +42,7 @@ const PrintHost = () => {
     window.addEventListener('afterprint', finishPrinting);
 
     // Wait for the fonts and for the page to be drawn before the print window takes its copy.
-    const fonts = document.fonts?.ready ?? Promise.resolve();
-    void fonts.then(() => {
+    void fontsReady().then(() => {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           if (!cancelled) window.print();

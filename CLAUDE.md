@@ -1248,7 +1248,34 @@ first user (`PrintListButton`, `ListPrintout`, `listPrint.ts`).
      needs". A page already narrowed by `showGoals` has no such choice.
    - **Two layouts.** Detailed is a row per card with columns picked in the dialog (number,
      rarity, type, price, owned, need). Compact is box, number and name in three columns and
-     has no prices. The layout and columns are remembered (localStorage `mtgcb-print-view`).
+     has no prices. Every pick but "Which cards" is remembered
+     (localStorage `mtgcb-print-view`, Brian, walk sheet, 2026-12-26). "Which cards" starts from
+     the number of cards, and a remembered "Only the N on this page" would cut short the next set
+     without anyone noticing. The side picked with a goal (`goalOwned`) is kept apart from the one
+     without (`owned`).
+   - **Mana cost, Color and Color identity are three columns, all off by default** (2026-12-26).
+     Compact offers Color only (`COMPACT_COLUMNS`). A colorless card gets the diamond (C as
+     text) under Color, a land too; under Color identity a land gets its symbols. Only an empty
+     mana cost is a dash (Brian, string sheet, 2026-12-26). Colors are put in
+     WUBRG order here, since the API sends them in none. The page's `select` asks for
+     `colors_array` and `color_identities_array` (`useCardData`,
+     `useIndependentBrowseController`); a new controller has to as well.
+   - **"Show colors as: Symbols / Text"** (2026-12-26) is for people who print in black and
+     white. Symbols is the default. It shows only while a color column is on the sheet
+     (`hasColorColumn`) and is remembered with the layout. Text is letters (`symbolsAsLetters`):
+     UR, 3WW, 1(U/R), C for colorless. Words did not fit Compact.
+   - **"More options" says which copies count** (`PrintFinish`, 2026-12-26): any, regular or
+     foil. It keeps its name when open. Its heading follows the side being printed: "Missing
+     means", "Owned means", "Check off cards with". It decides the checked boxes and the price
+     too, not only the rows: foil prints foil prices, and one finish's price never stands in for
+     the other's. A card never made in a finish is not missing it. Not offered with a goal or
+     on Browse, where a remembered pick must count as `any`. The section starts open when the
+     remembered pick is not `any`. A foil sheet says so at every price: "Foil price" over the
+     column and "one foil of each" by both totals. On any other sheet a price that is the foil
+     one, because the card has no regular price, has "foil" after it (`foilPrice`).
+   - **The mana font has to be asked for** (`fontsReady` in `PrintHost`). `document.fonts.ready`
+     does not wait for a font that only the hidden print root uses. The wait stops at 3 seconds.
+     The circles behind the symbols are the one background that prints (`print-color-adjust`).
    - **Sets on a sheet** (`planCards`): one set has no heading. Several sets get a heading each
      only when each set's cards sit together and sets average four cards or more
      (`HEADING_MIN_PER_SET`); otherwise the set is named on every row. One card under each of

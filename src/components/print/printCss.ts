@@ -100,6 +100,13 @@ export const printCss = (title: string): string => `
   .print-compact-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
   .print-compact-set { font-weight: 400; color: #666; }
 
+  .print-compact-color { flex: none; line-height: 1; }
+
+  /* The one place a background prints without being asked for: the circle behind a mana
+     symbol. Without it the symbol is still told apart by its shape. */
+  .print-symbols { white-space: nowrap; }
+  .print-symbols .ms { font-size: 0.92em; margin-right: 0.4mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
   .print-total td { border-bottom: 0; border-top: 0.3mm solid #111; font-weight: 700; padding-top: 2.6mm; }
 
   .print-box { display: inline-block; width: 3.8mm; height: 3.8mm; border: 0.3mm solid #333; border-radius: 0.7mm; vertical-align: -0.7mm; }

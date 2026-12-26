@@ -29,6 +29,9 @@ export interface CardModel {
   type: string;
   artist: string | null;
   manaCost: string | null;
+  // "W", "U", "B", "R", "G", in no particular order. Empty for a colorless card.
+  colors_array?: string[];
+  color_identities_array?: string[];
   convertedManaCost: number | null;
   powerNumeric: string | null;
   toughnessNumeric: string | null;

@@ -1,10 +1,13 @@
 'use client';
 
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import PrintIcon from '@mui/icons-material/Print';
 import {
   Alert,
   Button,
   Checkbox,
+  Collapse,
   Dialog,
   DialogActions,
   DialogContent,
@@ -27,10 +30,14 @@ import { CardsPrintout, SetsPrintout } from '@/features/print/ViewPrintout';
 import { usePrintItems } from '@/features/print/usePrintItems';
 import {
   COLUMN_LABELS,
+  COMPACT_COLUMNS,
   DEFAULT_COLUMNS,
+  FINISH_HEADING,
   PRINT_ALL_START_MAX,
   PRINT_CARDS_MAX,
+  PrintColorsAs,
   PrintColumns,
+  PrintFinish,
   PrintLayout,
   PrintOwned,
   PrintSource,
@@ -39,6 +46,9 @@ import {
   cardSubtitle,
   defaultOwned,
   filterCards,
+  finishLabel,
+  hasColorColumn,
+  hasFinishChoice,
   hasOwnedChoice,
   ownedLabel,
   planCards,
@@ -94,7 +104,19 @@ const DENSE = {
 interface SavedChoices {
   layout: PrintLayout;
   columns: PrintColumns;
+  // The rest are not there in choices saved before 2026-12-26.
+  colorsAs?: PrintColorsAs;
+  owned?: PrintOwned;
+  // With a goal the sides mean something else, so that pick is kept apart.
+  goalOwned?: PrintOwned;
+  finish?: PrintFinish;
+  qr?: boolean;
 }
+
+const OWNED_SIDES: PrintOwned[] = ['missing', 'owned', 'both'];
+const FINISHES: PrintFinish[] = ['any', 'regular', 'foil'];
+const known = <T,>(choices: T[], value: T | undefined, fallback: T): T =>
+  value !== undefined && choices.includes(value) ? value : fallback;
 
 const SAVED_KEY = 'mtgcb-print-view';
 const SAVED_DEFAULT: SavedChoices = { layout: 'detailed', columns: DEFAULT_COLUMNS };
@@ -111,17 +133,25 @@ const PrintViewDialog = ({ source, title, onClose }: { source: PrintSource; titl
   const [saved, setSaved] = useLocalStorage<SavedChoices>(SAVED_KEY, SAVED_DEFAULT);
   const layout: PrintLayout = saved.layout === 'compact' ? 'compact' : 'detailed';
   const columns: PrintColumns = { ...DEFAULT_COLUMNS, ...saved.columns };
+  const colorsAs: PrintColorsAs = saved.colorsAs === 'text' ? 'text' : 'symbols';
+  const save = (change: Partial<SavedChoices>) => setSaved({ ...saved, layout, columns, colorsAs, ...change });
 
   const context = printContext(source);
   const isCards = source.kind === 'cards';
   const noun = isCards ? 'cards' : 'sets';
   const morePages = source.total > source.pageItems.length;
   const tooMany = isCards && source.total > PRINT_CARDS_MAX;
+  // The one pick that is not remembered: it starts from how many cards there are.
   const [which, setWhich] = useState<PrintWhich>(tooMany || source.total > PRINT_ALL_START_MAX ? 'page' : 'all');
   // Once "All" has been picked the results are kept, so going back and forth reads them once.
   const [wantedAll, setWantedAll] = useState(which === 'all');
-  const [owned, setOwned] = useState<PrintOwned>(defaultOwned(source));
-  const [qr, setQr] = useState(false);
+  const owned = known(OWNED_SIDES, context.goal ? saved.goalOwned : saved.owned, defaultOwned(source));
+  // A pick made elsewhere must not count where it is not offered: with a goal, or on Browse.
+  const finish = hasFinishChoice(source) ? known(FINISHES, saved.finish, 'any') : 'any';
+  // Starts open when a remembered pick is in there, so it is never at work out of sight.
+  const [moreToggled, setMoreToggled] = useState<boolean | null>(null);
+  const moreOpen = moreToggled ?? finish !== 'any';
+  const qr = saved.qr === true;
 
   const readAll = morePages && !tooMany;
   const all = usePrintItems(source, readAll && wantedAll);
@@ -131,10 +161,10 @@ const PrintViewDialog = ({ source, title, onClose }: { source: PrintSource; titl
   const ownedChoice = hasOwnedChoice(source);
   const cards = source.kind === 'cards' ? (useAll ? all.cards : source.pageItems) : [];
   const sets = source.kind === 'sets' ? (useAll ? all.sets : source.pageItems) : [];
-  const shownCards = filterCards(cards, ownedChoice ? owned : 'both', context);
-  const plan = planCards(cardRows(shownCards, context, source.priceType));
+  const shownCards = filterCards(cards, ownedChoice ? owned : 'both', context, finish);
+  const plan = planCards(cardRows(shownCards, context, source.priceType, finish));
   const rowCount = isCards ? shownCards.length : sets.length;
-  const countOf = (side: PrintOwned) => filterCards(cards, side, context).length.toLocaleString('en-US');
+  const countOf = (side: PrintOwned) => filterCards(cards, side, context, finish).length.toLocaleString('en-US');
 
   const ownCollection = Boolean(user?.userId) && user?.userId === source.apiArgs.userId;
   const qrUrl =
@@ -143,10 +173,13 @@ const PrintViewDialog = ({ source, title, onClose }: { source: PrintSource; titl
       : qrUrlFor(window.location.href, pathname, { ownCollection, collectionIsPublic: Boolean(user?.isPublic) });
 
   const setColumn = (key: keyof PrintColumns, value: boolean) =>
-    setSaved({ layout, columns: { ...columns, [key]: value } });
+    save({ columns: { ...columns, [key]: value } });
 
   const columnKeys = (Object.keys(COLUMN_LABELS) as Array<keyof PrintColumns>).filter(
-    (key) => (key !== 'owned' || context.collection) && (key !== 'need' || context.goal),
+    (key) =>
+      (layout === 'detailed' || COMPACT_COLUMNS.includes(key)) &&
+      (key !== 'owned' || context.collection) &&
+      (key !== 'need' || context.goal),
   );
 
   const handlePrint = () => {
@@ -172,12 +205,15 @@ const PrintViewDialog = ({ source, title, onClose }: { source: PrintSource; titl
               goalName: source.goalName,
               owned: ownedChoice ? owned : 'both',
               context,
+              finish,
             })}
             plan={plan}
             layout={layout}
             columns={columns}
             showOwned={context.collection}
             showNeed={context.goal}
+            finish={finish}
+            colorsAs={colorsAs}
           />
         ),
       });
@@ -244,9 +280,12 @@ const PrintViewDialog = ({ source, title, onClose }: { source: PrintSource; titl
             <RadioGroup
               aria-labelledby="print-owned-label"
               value={owned}
-              onChange={(event) => setOwned(event.target.value as PrintOwned)}
+              onChange={(event) => {
+                const side = event.target.value as PrintOwned;
+                save(context.goal ? { goalOwned: side } : { owned: side });
+              }}
             >
-              {(['missing', 'owned', 'both'] as PrintOwned[]).map((side) => (
+              {OWNED_SIDES.map((side) => (
                 <FormControlLabel
                   key={side}
                   value={side}
@@ -256,6 +295,45 @@ const PrintViewDialog = ({ source, title, onClose }: { source: PrintSource; titl
                 />
               ))}
             </RadioGroup>
+            {hasFinishChoice(source) && (
+              <>
+                <Button
+                  size="small"
+                  color="inherit"
+                  aria-expanded={moreOpen}
+                  aria-controls="print-more-options"
+                  onClick={() => setMoreToggled(!moreOpen)}
+                  endIcon={moreOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                  sx={{ textTransform: 'none', ml: -0.5, mt: 0.5 }}
+                  data-testid="print-more-options"
+                >
+                  More options
+                </Button>
+                <Collapse in={moreOpen} id="print-more-options" unmountOnExit>
+                  <FormLabel id="print-finish-label" sx={{ display: 'block', mt: 1 }} data-testid="print-finish-label">
+                    {FINISH_HEADING[owned]}
+                  </FormLabel>
+                  <RadioGroup
+                    aria-labelledby="print-finish-label"
+                    value={finish}
+                    onChange={(event) => {
+                      setMoreToggled(true);
+                      save({ finish: event.target.value as PrintFinish });
+                    }}
+                  >
+                    {FINISHES.map((choice) => (
+                      <FormControlLabel
+                        key={choice}
+                        value={choice}
+                        control={<Radio />}
+                        label={finishLabel(choice, owned)}
+                        data-testid={`print-finish-${choice}`}
+                      />
+                    ))}
+                  </RadioGroup>
+                </Collapse>
+              </>
+            )}
           </FormControl>
         )}
 
@@ -265,7 +343,7 @@ const PrintViewDialog = ({ source, title, onClose }: { source: PrintSource; titl
             <RadioGroup
               aria-labelledby="print-layout-label"
               value={layout}
-              onChange={(event) => setSaved({ layout: event.target.value as PrintLayout, columns })}
+              onChange={(event) => save({ layout: event.target.value as PrintLayout })}
             >
               <FormControlLabel
                 value="detailed"
@@ -283,12 +361,11 @@ const PrintViewDialog = ({ source, title, onClose }: { source: PrintSource; titl
           </FormControl>
         )}
 
-        {((isCards && layout === 'detailed') || qrUrl) && (
+        {(isCards || qrUrl) && (
           <FormControl sx={{ display: 'block', mb: 2 }}>
             <FormLabel>Include</FormLabel>
             <FormGroup sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
               {isCards &&
-                layout === 'detailed' &&
                 columnKeys.map((key) => (
                   <FormControlLabel
                     key={key}
@@ -299,12 +376,27 @@ const PrintViewDialog = ({ source, title, onClose }: { source: PrintSource; titl
                 ))}
               {qrUrl && (
                 <FormControlLabel
-                  control={<Checkbox checked={qr} onChange={(event) => setQr(event.target.checked)} />}
+                  control={<Checkbox checked={qr} onChange={(event) => save({ qr: event.target.checked })} />}
                   label="A QR code that opens this page"
                   data-testid="print-qr-option"
                 />
               )}
             </FormGroup>
+          </FormControl>
+        )}
+
+        {isCards && hasColorColumn(columns, layout) && (
+          <FormControl sx={{ display: 'block', mb: 2 }}>
+            <FormLabel id="print-colors-label">Show colors as</FormLabel>
+            <RadioGroup
+              aria-labelledby="print-colors-label"
+              value={colorsAs}
+              onChange={(event) => save({ colorsAs: event.target.value as PrintColorsAs })}
+              sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}
+            >
+              <FormControlLabel value="symbols" control={<Radio />} label="Symbols" data-testid="print-colors-symbols" />
+              <FormControlLabel value="text" control={<Radio />} label="Text" data-testid="print-colors-text" />
+            </RadioGroup>
           </FormControl>
         )}
 

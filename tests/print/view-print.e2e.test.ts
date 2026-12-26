@@ -107,6 +107,68 @@ test.describe('Printing what a page shows', () => {
     await expect(page.getByTestId('print-footnote')).toHaveCount(0);
   });
 
+  test('color columns are off until picked, and the mana font is loaded before printing', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.print = () => {
+        (window as any).__prints += 1;
+        (window as any).__manaFont = [...document.fonts].some((f) => /Mana/.test(f.family) && f.status === 'loaded');
+      };
+    });
+    await page.goto('/browse/sets/revised-edition');
+    const dialog = await openDialog(page);
+    for (const key of ['manaCost', 'color', 'colorIdentity']) {
+      const box = dialog.getByTestId(`print-column-${key}`);
+      await expect(box.getByRole('checkbox')).not.toBeChecked();
+      await box.click();
+    }
+    await confirm(page);
+
+    expect(await page.evaluate(() => (window as any).__manaFont)).toBe(true);
+    const symbols = (name: string, column: string) =>
+      printRow(page, name).getByTestId(column).locator('.ms').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label')));
+    expect(await symbols('Serra Angel', 'print-mana-cost')).toEqual(['3 Generic Mana', 'White Mana', 'White Mana']);
+    expect(await symbols('Serra Angel', 'print-color')).toEqual(['White Mana']);
+    expect(await symbols('Sol Ring', 'print-color')).toEqual(['Colorless Mana']);
+    expect(await symbols('Tundra', 'print-color')).toEqual(['Colorless Mana']);
+    expect(await symbols('Tundra', 'print-color-identity')).toEqual(['White Mana', 'Blue Mana']);
+  });
+
+  test('colors can print as letters, in both layouts, and the choice is remembered', async ({ page }) => {
+    await page.goto('/browse/sets/revised-edition');
+    const dialog = await openDialog(page);
+    // Nothing to ask until a color column is on the sheet.
+    await expect(dialog.getByTestId('print-colors-text')).toHaveCount(0);
+    for (const key of ['manaCost', 'color', 'colorIdentity']) await dialog.getByTestId(`print-column-${key}`).click();
+    await expect(dialog.getByTestId('print-colors-symbols').getByRole('radio')).toBeChecked();
+    await dialog.getByTestId('print-colors-text').click();
+    await confirm(page);
+    await expect(page.getByTestId('print-root').locator('.ms')).toHaveCount(0);
+    await expect(printRow(page, 'Serra Angel').getByTestId('print-mana-cost')).toHaveText('3WW');
+    await expect(printRow(page, 'Sol Ring').getByTestId('print-color')).toHaveText('C');
+    await expect(printRow(page, 'Tundra').getByTestId('print-color')).toHaveText('C');
+    await expect(printRow(page, 'Tundra').getByTestId('print-color-identity')).toHaveText('WU');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+
+    const again = await openDialog(page);
+    await again.getByTestId('print-layout-compact').click();
+    await expect(again.getByTestId('print-colors-text').getByRole('radio')).toBeChecked();
+    await expect(page.getByTestId('print-view-confirm')).toBeEnabled({ timeout: 60000 });
+    await page.getByTestId('print-view-confirm').click();
+    await expect(page.getByTestId('print-table')).toHaveAttribute('data-layout', 'compact');
+    await expect(printRow(page, 'Serra Angel').getByTestId('print-color')).toHaveText('W');
+  });
+
+  test('a compact checklist can carry the color and no other column', async ({ page }) => {
+    await page.goto('/browse/sets/revised-edition');
+    const dialog = await openDialog(page);
+    await dialog.getByTestId('print-layout-compact').click();
+    await expect(dialog.getByTestId('print-column-manaCost')).toHaveCount(0);
+    await dialog.getByTestId('print-column-color').click();
+    await confirm(page);
+    await expect(page.getByTestId('print-table')).toHaveAttribute('data-layout', 'compact');
+    await expect(printRow(page, 'Serra Angel').getByTestId('print-color').locator('.ms-w')).toHaveCount(1);
+  });
+
   test('a search across sets names the set on each row and can carry a QR code', async ({ page }) => {
     await page.goto('/browse?contentType=cards&name=serra+angel&sortBy=name');
     const dialog = await openDialog(page);
@@ -120,6 +182,15 @@ test.describe('Printing what a page shows', () => {
     expect(headings.map((text) => text.trim().toLowerCase())).toContain('set');
     await expect(page.locator('.print-note')).toContainText('Searching cards matching "serra angel"');
     await expect(page.getByTestId('print-qr')).toHaveAttribute('data-url', /\/browse\?.*name=serra/);
+  });
+
+  test('a foil price among regular ones says foil', async ({ page }) => {
+    await page.goto('/browse/sets/hatsune-miku-digital-sensation');
+    await openDialog(page);
+    await confirm(page);
+    const price = (name: string) => printRow(page, name).getByTestId('print-price');
+    await expect(price('Child of Alara (Rainbow Foil)')).toHaveText(/^\$[\d,.]+ foil$/);
+    await expect(price('Chord of Calling').first()).toHaveText(/^\$[\d,.]+$/);
   });
 
   test('a page of sets prints as a table of sets', async ({ page }) => {
@@ -239,6 +310,72 @@ test.describe('Printing a collection', () => {
     await expect(page.locator('[data-testid="print-row"][data-done="true"]')).toHaveCount(0);
   });
 
+  // The case this was asked for: foils of a card and no regular copy (Dredrik, 2026-12-21).
+  test('a card owned only in foil can be printed as missing its regular copy', async ({ page, request }) => {
+    const FATED_FIREPOWER = 95996;
+    const FIRE_NATION_CADETS = 95998;
+    await resetCollectionEntry(request, FATED_FIREPOWER, { quantityFoil: 4 });
+    await resetCollectionEntry(request, FIRE_NATION_CADETS, { quantityReg: 1 });
+    try {
+      await page.goto(`/collections/${LOCAL_TEST_USER_ID}/avatar-the-last-airbender?name=fi`);
+      const dialog = await openDialog(page);
+      await dialog.getByTestId('print-owned-missing').click();
+      await expect(dialog.getByTestId('print-finish-any')).toHaveCount(0);
+      const more = dialog.getByRole('button', { name: 'More options' });
+      await more.click();
+      await expect(more).toHaveAttribute('aria-expanded', 'true');
+      const missing = dialog.getByTestId('print-owned-missing');
+      await expect(missing).toContainText(/\(\d+\)/, { timeout: 60000 });
+      const count = async () => Number(/\((\d+)\)/.exec(await missing.innerText())?.[1]);
+      const before = await count();
+      await expect(dialog.getByTestId('print-finish-label')).toHaveText('Missing means');
+      await dialog.getByTestId('print-finish-regular').click();
+      await expect.poll(count).toBe(before + 1);
+
+      // The same choice, worded for the other sides.
+      await dialog.getByTestId('print-owned-owned').click();
+      await expect(dialog.getByTestId('print-finish-label')).toHaveText('Owned means');
+      await dialog.getByTestId('print-owned-both').click();
+      await expect(dialog.getByTestId('print-finish-label')).toHaveText('Check off cards with');
+      await expect(dialog.getByTestId('print-finish-regular')).toContainText('A regular copy');
+      await missing.click();
+      await confirm(page);
+
+      const row = printRow(page, 'Fated Firepower');
+      await expect(row).toHaveCount(1);
+      await expect(row).not.toHaveAttribute('data-done', 'true');
+      await expect(row.getByTestId('print-owned')).toHaveText('4 foil');
+      await expect(printRow(page, 'Fire Nation Cadets')).toHaveCount(0);
+      await expect(page.getByTestId('print-subtitle')).toContainText('Cards with no regular copy');
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+
+      // Remembered, and open so the pick is in sight.
+      await page.reload();
+      await openDialog(page);
+      await expect(dialog.getByTestId('print-owned-missing').getByRole('radio')).toBeChecked();
+      await expect(dialog.getByTestId('print-finish-regular').getByRole('radio')).toBeChecked();
+      // Going back to any copy does not fold it away under the pointer.
+      await dialog.getByTestId('print-finish-any').click();
+      await expect(dialog.getByTestId('print-finish-foil')).toBeVisible();
+
+      await dialog.getByTestId('print-finish-foil').click();
+      await dialog.getByTestId('print-owned-owned').click();
+      await confirm(page);
+      await expect(page.getByTestId('print-table').locator('th').last()).toHaveText('Foil price');
+      await expect(page.getByTestId('print-total')).toContainText('one foil of each');
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+
+      // Browse offers no such pick, so the remembered one changes nothing there.
+      await page.goto('/browse/sets/avatar-the-last-airbender?name=fi');
+      await openDialog(page);
+      await confirm(page);
+      await expect(page.getByTestId('print-table').locator('th').last()).toHaveText('Price');
+    } finally {
+      await resetCollectionEntry(request, FATED_FIREPOWER);
+      await resetCollectionEntry(request, FIRE_NATION_CADETS);
+    }
+  });
+
   test('my sets print with how much of each is collected', async ({ page }) => {
     await page.goto(`/collections/${LOCAL_TEST_USER_ID}?contentType=sets&setName=revised`);
     const dialog = await openDialog(page);
@@ -254,6 +391,10 @@ test.describe('Printing a collection', () => {
 
   // Uses whichever goal user 1337 has first in this database.
   test('a goal starts on what it still needs and prints how many', async ({ page, request }) => {
+    // Picks remembered from a page with no goal are not the goal's.
+    await page.addInitScript(() => {
+      localStorage.setItem('mtgcb-print-view', JSON.stringify({ layout: 'detailed', columns: {}, owned: 'owned', finish: 'foil' }));
+    });
     const response = await request.get(`${API}/goals/${LOCAL_TEST_USER_ID}?limit=50`, {
       headers: { cookie: `MTGCB_AuthToken=${getLocalTestJwt()}` },
     });
@@ -266,6 +407,8 @@ test.describe('Printing a collection', () => {
     await expect(dialog.getByTestId('print-owned-missing')).toContainText('Cards the goal still needs');
     await expect(dialog.getByTestId('print-owned-missing').getByRole('radio')).toBeChecked();
     await expect(dialog.getByTestId('print-column-need').getByRole('checkbox')).toBeChecked();
+    // The goal says which finishes it wants.
+    await expect(dialog.getByTestId('print-more-options')).toHaveCount(0);
     await expect(page.getByTestId('print-view-confirm')).toBeEnabled({ timeout: 60000 });
     const rows = Number(await dialog.getByTestId('print-view-confirm').getAttribute('data-rows'));
     test.skip(!rows, 'the goal needs nothing from Revised in this database');
@@ -275,6 +418,7 @@ test.describe('Printing a collection', () => {
     await expect(page.getByTestId('print-subtitle')).toContainText('Cards the goal still needs');
     await expect(page.getByTestId('print-row')).toHaveCount(rows);
     await expect(page.getByTestId('print-need').first()).not.toHaveText('\u2014');
+    await expect(page.getByTestId('print-table').locator('th').last()).toHaveText('Price');
     await expect(page.locator('[data-testid="print-row"][data-done="true"]')).toHaveCount(0);
   });
 });

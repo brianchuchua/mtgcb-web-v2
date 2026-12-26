@@ -75,6 +75,9 @@ export function useCardData({ searchParams, pagination, skip, userId }: UseCardD
       'type',
       'artist',
       'manaCost',
+      // For the printed checklist.
+      'colors_array',
+      'color_identities_array',
       'convertedManaCost',
       'powerNumeric',
       'toughnessNumeric',

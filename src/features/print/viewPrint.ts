@@ -41,12 +41,20 @@ export const PRINT_FETCH_SIZE = 500;
 
 export type PrintWhich = 'all' | 'page';
 export type PrintOwned = 'both' | 'missing' | 'owned';
+// Which copies count as having a card, when there is no goal to say.
+export type PrintFinish = 'any' | 'regular' | 'foil';
 export type PrintLayout = 'detailed' | 'compact';
+
+// How the color columns are drawn: mana symbols, or letters for a black and white printer.
+export type PrintColorsAs = 'symbols' | 'text';
 
 export interface PrintColumns {
   number: boolean;
   rarity: boolean;
   type: boolean;
+  manaCost: boolean;
+  color: boolean;
+  colorIdentity: boolean;
   price: boolean;
   owned: boolean;
   need: boolean;
@@ -56,6 +64,9 @@ export const DEFAULT_COLUMNS: PrintColumns = {
   number: true,
   rarity: true,
   type: false,
+  manaCost: false,
+  color: false,
+  colorIdentity: false,
   price: true,
   owned: true,
   need: true,
@@ -65,10 +76,22 @@ export const COLUMN_LABELS: Record<keyof PrintColumns, string> = {
   number: 'Collector number',
   rarity: 'Rarity',
   type: 'Type',
+  manaCost: 'Mana cost',
+  color: 'Color',
+  colorIdentity: 'Color identity',
   price: 'Prices and a total',
   owned: 'How many are owned',
   need: 'How many the goal still needs',
 };
+
+// Compact has room for a symbol or two after the name and nothing else.
+export const COMPACT_COLUMNS: Array<keyof PrintColumns> = ['color'];
+
+const COLOR_COLUMNS: Array<keyof PrintColumns> = ['manaCost', 'color', 'colorIdentity'];
+
+// Symbols or text is only a question when the sheet has a color column on it.
+export const hasColorColumn = (columns: PrintColumns, layout: PrintLayout): boolean =>
+  COLOR_COLUMNS.some((key) => columns[key] && (layout === 'detailed' || COMPACT_COLUMNS.includes(key)));
 
 // What the search is about, read from what the page asked the API.
 export interface PrintContext {
@@ -89,23 +112,57 @@ export const hasOwnedChoice = (source: PrintSource): boolean =>
 export const defaultOwned = (source: PrintSource): PrintOwned =>
   hasOwnedChoice(source) && printContext(source).goal ? 'missing' : 'both';
 
-const ownedCount = (card: CardModel): number => (card.quantityReg ?? 0) + (card.quantityFoil ?? 0);
+// A goal says itself which finishes it wants.
+export const hasFinishChoice = (source: PrintSource): boolean => hasOwnedChoice(source) && !printContext(source).goal;
+
+const ownedCount = (card: CardModel, finish: PrintFinish): number =>
+  (finish === 'foil' ? 0 : (card.quantityReg ?? 0)) + (finish === 'regular' ? 0 : (card.quantityFoil ?? 0));
+
+// A card never made in foil is not missing its foil copy.
+const comesIn = (card: CardModel, finish: PrintFinish): boolean =>
+  finish === 'any' || (finish === 'foil' ? card.canBeFoil : card.canBeNonFoil) !== false;
 
 // With a goal, a card is finished when the goal has what it asks for. Without one, when any
-// copy is owned.
-export const isCardDone = (card: CardModel, context: PrintContext): boolean =>
-  context.goal ? card.goalFullyMet === true : context.collection && ownedCount(card) > 0;
+// copy is owned, or any copy in the finish asked for.
+export const isCardDone = (card: CardModel, context: PrintContext, finish: PrintFinish = 'any'): boolean =>
+  context.goal ? card.goalFullyMet === true : context.collection && ownedCount(card, finish) > 0;
 
-export const filterCards = (cards: CardModel[], owned: PrintOwned, context: PrintContext): CardModel[] =>
-  owned === 'both' || !context.collection
-    ? cards
-    : cards.filter((card) => isCardDone(card, context) === (owned === 'owned'));
+export const filterCards = (
+  cards: CardModel[],
+  owned: PrintOwned,
+  context: PrintContext,
+  finish: PrintFinish = 'any',
+): CardModel[] => {
+  if (owned === 'both' || !context.collection) return cards;
+  if (owned === 'owned') return cards.filter((card) => isCardDone(card, context, finish));
+  return cards.filter((card) => !isCardDone(card, context, finish) && (context.goal || comesIn(card, finish)));
+};
 
 export const ownedLabel = (owned: PrintOwned, context: PrintContext): string => {
   if (context.goal) {
     return owned === 'missing' ? 'Cards the goal still needs' : owned === 'owned' ? 'Cards the goal has' : 'All cards';
   }
   return owned === 'missing' ? 'Missing cards' : owned === 'owned' ? 'Owned cards' : 'All cards';
+};
+
+// One setting, worded for the side being printed so each choice reads straight through:
+// "Missing means no regular copy", "Check off cards with a regular copy" (Brian, 2026-12-26).
+export const FINISH_HEADING: Record<PrintOwned, string> = {
+  missing: 'Missing means',
+  owned: 'Owned means',
+  both: 'Check off cards with',
+};
+
+export const finishLabel = (finish: PrintFinish, owned: PrintOwned): string =>
+  owned === 'missing'
+    ? { any: 'No copies at all', regular: 'No regular copy', foil: 'No foil copy' }[finish]
+    : { any: 'Any copy', regular: 'A regular copy', foil: 'A foil copy' }[finish];
+
+// The same on the sheet, under the title. Null when any copy counts, which needs no saying.
+const finishText = (finish: PrintFinish, owned: PrintOwned): string | null => {
+  if (finish === 'any') return null;
+  if (owned === 'missing') return `Cards with no ${finish} copy`;
+  return owned === 'owned' ? `Cards with a ${finish} copy` : `Checked off with a ${finish} copy`;
 };
 
 // "2", "1 foil" or "2 + 1 foil". Empty when none.
@@ -130,15 +187,23 @@ const PRICE_ORDER: PriceType[] = ['market', 'low', 'average', 'high'];
 // The price of one copy: the regular price at the page's price type, then the other regular
 // prices in the order the page itself falls back (pickNormalDisplayPrice), then the foil price
 // for a card that has no regular one. `otherType` is a regular price of another type, which the
-// sheet marks with an asterisk; a foil-only card's price is the only one it has and is not.
-export const cardPriceInfo = (card: CardModel, priceType: PriceType): { price: number | null; otherType: boolean } => {
+// sheet marks with an asterisk. `foilPrice` is a foil price on a sheet of regular ones, which has
+// "foil" after it. A foil sheet says so over the column instead.
+// On a sheet about one finish the other finish's price never stands in.
+export const cardPriceInfo = (
+  card: CardModel,
+  priceType: PriceType,
+  finish: PrintFinish = 'any',
+): { price: number | null; otherType: boolean; foilPrice: boolean } => {
+  if (finish === 'foil') return { price: toNumber(card.foil), otherType: false, foilPrice: false };
   const chosen = toNumber(card[priceType]);
-  if (chosen !== null) return { price: chosen, otherType: false };
+  if (chosen !== null) return { price: chosen, otherType: false, foilPrice: false };
   for (const type of PRICE_ORDER) {
     const value = type === priceType ? null : toNumber(card[type]);
-    if (value !== null) return { price: value, otherType: true };
+    if (value !== null) return { price: value, otherType: true, foilPrice: false };
   }
-  return { price: toNumber(card.foil), otherType: false };
+  const foil = finish === 'regular' ? null : toNumber(card.foil);
+  return { price: foil, otherType: false, foilPrice: foil !== null };
 };
 
 export const cardPrice = (card: CardModel, priceType: PriceType): number | null => cardPriceInfo(card, priceType).price;
@@ -155,6 +220,18 @@ export const RARITY_TEXT: Record<string, string> = {
 export const rarityText = (rarity: string | null | undefined): string =>
   rarity ? (RARITY_TEXT[rarity.toLowerCase()] ?? rarity.charAt(0).toUpperCase() + rarity.slice(1)) : '';
 
+const COLOR_ORDER = ['W', 'U', 'B', 'R', 'G'];
+
+const colorSymbols = (colors: string[] | undefined): string =>
+  COLOR_ORDER.filter((color) => colors?.includes(color))
+    .map((color) => `{${color}}`)
+    .join('');
+
+// The card's color in mana symbols, the diamond for a colorless card, lands included.
+export const colorText = (card: CardModel): string => colorSymbols(card.colors_array) || '{C}';
+
+export const colorIdentityText = (card: CardModel): string => colorSymbols(card.color_identities_array) || '{C}';
+
 export interface CardPrintRow {
   id: string;
   name: string;
@@ -163,15 +240,25 @@ export interface CardPrintRow {
   setName: string;
   rarity: string;
   type: string;
+  // Mana symbols as Scryfall writes them: "{1}{W}{U}".
+  manaCost: string;
+  color: string;
+  colorIdentity: string;
   price: number | null;
   // The price is a regular price of another type than the page's: printed with an asterisk.
   otherPriceType: boolean;
+  foilPrice: boolean;
   owned: string;
   need: string;
   done: boolean;
 }
 
-export const cardRows = (cards: CardModel[], context: PrintContext, priceType: PriceType): CardPrintRow[] =>
+export const cardRows = (
+  cards: CardModel[],
+  context: PrintContext,
+  priceType: PriceType,
+  finish: PrintFinish = 'any',
+): CardPrintRow[] =>
   cards.map((card) => ({
     id: card.id,
     name: card.name,
@@ -180,11 +267,15 @@ export const cardRows = (cards: CardModel[], context: PrintContext, priceType: P
     setName: card.setName ?? '',
     rarity: rarityText(card.rarity),
     type: card.type ?? '',
-    price: cardPriceInfo(card, priceType).price,
-    otherPriceType: cardPriceInfo(card, priceType).otherType,
+    manaCost: card.manaCost ?? '',
+    color: colorText(card),
+    colorIdentity: colorIdentityText(card),
+    price: cardPriceInfo(card, priceType, finish).price,
+    otherPriceType: cardPriceInfo(card, priceType, finish).otherType,
+    foilPrice: cardPriceInfo(card, priceType, finish).foilPrice,
     owned: context.collection ? ownedText(card) : '',
     need: context.goal ? needText(card) : '',
-    done: isCardDone(card, context),
+    done: isCardDone(card, context, finish),
   }));
 
 export interface CardPrintGroup {
@@ -235,16 +326,21 @@ export const PRINT_PRICE_NOTE =
 export const printedText = (printedOn: Date): string =>
   printedOn.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
+// Every price on a foil sheet is a foil price, and the sheet says so wherever it prints one.
+export const priceHeading = (finish: PrintFinish): string => (finish === 'foil' ? 'Foil price' : 'Price');
+
+export const oneOfEach = (finish: PrintFinish = 'any'): string => (finish === 'foil' ? 'one foil of each' : 'one of each');
+
 export const cardFacts = (
   plan: CardPrintPlan,
-  options: { prices: boolean; priceType: PriceType; printedOn: Date },
+  options: { prices: boolean; priceType: PriceType; printedOn: Date; finish?: PrintFinish },
   format: MoneyFormatter = formatMoney,
 ): PrintFact[] => {
   const priced = options.prices && plan.total > 0;
   return [
     { label: 'Cards', value: plan.count.toLocaleString('en-US') },
-    ...(priced ? [{ label: 'Total, one of each', value: format(plan.total) }] : []),
-    ...(priced ? [{ label: 'Price type', value: PRICE_TYPE_LABEL[options.priceType] }] : []),
+    ...(priced ? [{ label: `Total, ${oneOfEach(options.finish)}`, value: format(plan.total) }] : []),
+    ...(priced ? [{ label: 'Price type', value: options.finish === 'foil' ? 'Foil' : PRICE_TYPE_LABEL[options.priceType] }] : []),
     { label: 'Printed', value: printedText(options.printedOn) },
   ];
 };
@@ -255,12 +351,14 @@ export const cardSubtitle = (parts: {
   goalName?: string;
   owned: PrintOwned;
   context: PrintContext;
+  finish?: PrintFinish;
 }): string | null => {
-  const { username, goalName, owned, context } = parts;
+  const { username, goalName, owned, context, finish = 'any' } = parts;
+  const side = finishText(finish, owned) ?? (owned === 'both' ? '' : ownedLabel(owned, context));
   const bits = [
     context.collection && username ? `${username}’s collection` : '',
     context.goal && goalName ? `Goal: ${goalName}` : '',
-    context.collection && owned !== 'both' ? ownedLabel(owned, context) : '',
+    context.collection ? side : '',
   ].filter(Boolean);
   return bits.length ? bits.join(' · ') : null;
 };

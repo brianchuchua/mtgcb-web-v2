@@ -1,19 +1,26 @@
 import type { CardModel } from '@/api/browse/types';
 import {
   CardPrintSource,
+  DEFAULT_COLUMNS,
   QR_URL_MAX,
   cardFacts,
   cardPrice,
   cardPriceInfo,
   cardRows,
   cardSubtitle,
+  colorIdentityText,
+  colorText,
   defaultOwned,
   filterCards,
+  finishLabel,
+  hasColorColumn,
+  hasFinishChoice,
   hasOwnedChoice,
   needText,
   ownedLabel,
   ownedText,
   planCards,
+  priceHeading,
   printContext,
   qrUrlFor,
   rarityText,
@@ -112,6 +119,87 @@ describe('owned and missing', () => {
   });
 });
 
+describe('which finish counts', () => {
+  const cards = [
+    card({ id: 'both', quantityReg: 1, quantityFoil: 1, canBeFoil: true, canBeNonFoil: true }),
+    card({ id: 'foils', quantityFoil: 4, canBeFoil: true, canBeNonFoil: true }),
+    card({ id: 'none', canBeFoil: true, canBeNonFoil: true }),
+    card({ id: 'never foil', quantityReg: 1, canBeFoil: false, canBeNonFoil: true }),
+    card({ id: 'only foil', canBeFoil: true, canBeNonFoil: false }),
+  ];
+  const ids = (side: 'missing' | 'owned' | 'both', finish: 'any' | 'regular' | 'foil') =>
+    filterCards(cards, side, MINE, finish).map((c) => c.id);
+
+  it('lists a card owned only in foil as missing its regular copy', () => {
+    expect(ids('missing', 'any')).toEqual(['none', 'only foil']);
+    expect(ids('missing', 'regular')).toEqual(['foils', 'none']);
+    expect(ids('owned', 'regular')).toEqual(['both', 'never foil']);
+  });
+
+  it('does not list a card as missing a finish it was never made in', () => {
+    expect(ids('missing', 'foil')).toEqual(['none', 'only foil']);
+    expect(ids('owned', 'foil')).toEqual(['both', 'foils']);
+  });
+
+  it('checks boxes by the finish and drops no card when all are printed', () => {
+    expect(ids('both', 'regular')).toHaveLength(5);
+    const done = cardRows(cards, MINE, 'market', 'regular').map((row) => row.done);
+    expect(done).toEqual([true, false, false, true, false]);
+  });
+
+  it('never prices one finish with the other', () => {
+    const both = card({ foil: '9.5' });
+    expect(cardPriceInfo(both, 'market', 'foil')).toEqual({ price: 9.5, otherType: false, foilPrice: false });
+    expect(cardPriceInfo(card({}), 'market', 'foil').price).toBeNull();
+    const foilOnly = card({ market: null, low: null, foil: '9.5' });
+    expect(cardPriceInfo(foilOnly, 'market', 'regular').price).toBeNull();
+    expect(cardPriceInfo(foilOnly, 'market', 'any').price).toBe(9.5);
+    const plan = planCards(cardRows([both], MINE, 'market', 'foil'));
+    const facts = cardFacts(plan, { prices: true, priceType: 'market', printedOn: new Date(), finish: 'foil' });
+    expect(facts.find((fact) => fact.label === 'Price type')?.value).toBe('Foil');
+    expect(facts.find((fact) => fact.label === 'Total, one foil of each')?.value).toBe('$9.50');
+    expect([priceHeading('foil'), priceHeading('regular'), priceHeading('any')]).toEqual(['Foil price', 'Price', 'Price']);
+  });
+
+  it('is not offered with a goal, which decides that itself', () => {
+    expect(hasFinishChoice(source({ userId: 5 }))).toBe(true);
+    expect(hasFinishChoice(source({ userId: 5, goalId: 9 }))).toBe(false);
+    expect(hasFinishChoice(source({}))).toBe(false);
+  });
+
+  it('is worded for the side being printed, and named on the sheet', () => {
+    expect(finishLabel('regular', 'missing')).toBe('No regular copy');
+    expect(finishLabel('regular', 'both')).toBe('A regular copy');
+    expect(cardSubtitle({ owned: 'missing', finish: 'regular', context: MINE })).toBe('Cards with no regular copy');
+    expect(cardSubtitle({ owned: 'both', finish: 'foil', context: MINE })).toBe('Checked off with a foil copy');
+    expect(cardSubtitle({ owned: 'missing', finish: 'any', context: MINE })).toBe('Missing cards');
+  });
+});
+
+describe('colors', () => {
+  it('writes them in the order the game does', () => {
+    expect(colorText(card({ colors_array: ['G', 'U', 'W'] }))).toBe('{W}{U}{G}');
+  });
+
+  it('gives every colorless card the diamond, a land too', () => {
+    expect(colorText(card({ colors_array: [], type: 'Artifact' }))).toBe('{C}');
+    expect(colorText(card({ colors_array: [], type: 'Land \u2014 Plains Island' }))).toBe('{C}');
+    expect(colorText(card({ colors_array: ['G'], type: 'Land Creature \u2014 Forest Dryad' }))).toBe('{G}');
+  });
+
+  it('asks symbols or text only when the sheet has a color column', () => {
+    expect(hasColorColumn(DEFAULT_COLUMNS, 'detailed')).toBe(false);
+    expect(hasColorColumn({ ...DEFAULT_COLUMNS, manaCost: true }, 'detailed')).toBe(true);
+    expect(hasColorColumn({ ...DEFAULT_COLUMNS, manaCost: true }, 'compact')).toBe(false);
+    expect(hasColorColumn({ ...DEFAULT_COLUMNS, color: true }, 'compact')).toBe(true);
+  });
+
+  it('gives a land its color identity', () => {
+    expect(colorIdentityText(card({ color_identities_array: ['U', 'W'], type: 'Land' }))).toBe('{W}{U}');
+    expect(colorIdentityText(card({ color_identities_array: [], type: 'Land' }))).toBe('{C}');
+  });
+});
+
 describe('rows', () => {
   it('prices one copy at the page’s price type, falling back to market and then foil', () => {
     expect(cardPrice(card({}), 'low')).toBe(3);
@@ -121,13 +209,14 @@ describe('rows', () => {
   });
 
   it('falls back through the other regular prices as the page does, and says when it did', () => {
-    expect(cardPriceInfo(card({}), 'market')).toEqual({ price: cardPrice(card({}), 'market'), otherType: false });
-    expect(cardPriceInfo(card({ market: null, low: '3' }), 'market')).toEqual({ price: 3, otherType: true });
-    expect(cardPriceInfo(card({ low: null, market: '2' }), 'low')).toEqual({ price: 2, otherType: true });
+    expect(cardPriceInfo(card({}), 'market')).toEqual({ price: cardPrice(card({}), 'market'), otherType: false, foilPrice: false });
+    expect(cardPriceInfo(card({ market: null, low: '3' }), 'market')).toEqual({ price: 3, otherType: true, foilPrice: false });
+    expect(cardPriceInfo(card({ low: null, market: '2' }), 'low')).toEqual({ price: 2, otherType: true, foilPrice: false });
     // A foil-only card's foil price is the only price it has: no asterisk.
     expect(cardPriceInfo(card({ market: null, low: null, average: null, high: null, foil: '9.5' }), 'market')).toEqual({
       price: 9.5,
       otherType: false,
+      foilPrice: true,
     });
     expect(cardRows([card({ market: null, low: '3' })], BROWSE, 'market')[0]).toMatchObject({ price: 3, otherPriceType: true });
   });

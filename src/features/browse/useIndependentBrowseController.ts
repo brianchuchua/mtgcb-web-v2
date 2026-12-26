@@ -84,6 +84,9 @@ export function useIndependentBrowseController({ setId, enabled = true, searchPa
       'type',
       'artist',
       'manaCost',
+      // For the printed checklist.
+      'colors_array',
+      'color_identities_array',
       'convertedManaCost',
       'powerNumeric',
       'toughnessNumeric',
