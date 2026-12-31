@@ -33,6 +33,7 @@ const FRAME_EFFECT_LABELS: Record<string, string> = {
   spree: 'Spree',
   storyspotlight: 'Story Spotlight',
   sunmoondfc: 'Sun and Moon (DFC)',
+  surgefoil: 'Surge Foil',
   tombstone: 'Tombstone',
   upsidedowndfc: 'Upside Down (DFC)',
   vehicle: 'Vehicle',
