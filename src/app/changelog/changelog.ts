@@ -15,6 +15,20 @@ interface ChangelogData {
 const changelogData: ChangelogData = {
   releases: [
     {
+      date: '2026-12-31',
+      version: '1.47.1',
+      changes: [
+        'Added Eighth Edition Oversized Box Toppers',
+        'Added Ninth Edition Oversized Box Toppers',
+        'Added Marvel Super Heroes Helper Cards',
+        'Updated Secret Lair Drop Series',
+        'Updated Happy Holidays',
+        'Updated Media Inserts',
+        'Updated Unknown Event',
+      ],
+      type: 'data',
+    },
+    {
       date: '2026-12-26',
       version: '1.47.0',
       changes: [
